@@ -28,7 +28,11 @@ interface PackLibraryViewProps {
   loading: boolean;
   loadErrors: string[];
   settings: AppSettings;
-  onSelectPack: (pack: PracticePack, destination: 'spiele' | 'pruefung') => void;
+  onSelectPack: (
+    pack: PracticePack,
+    destination: 'spiele' | 'pruefung',
+    wordScope?: 'all' | 'test'
+  ) => void;
   onSelectFreeVocab: (category: VocabCategoryId) => void;
   onProgressImported: (nextSettings: AppSettings) => void;
   onOpenReportPreview: () => void;
@@ -101,7 +105,7 @@ export function PackLibraryView({
               type="button"
               onClick={() => {
                 playTap();
-                onSelectPack(primaryPack, 'spiele');
+                onSelectPack(primaryPack, 'spiele', 'test');
               }}
               className="group absolute left-[4%] sm:left-[6%] top-[35%] sm:top-[37%] z-10 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl bg-white/95 hover:bg-amber-50 text-slate-900 border-2 border-amber-400 border-b-4 shadow-lg transition-transform hover:scale-105 cursor-pointer"
             >
@@ -142,7 +146,7 @@ export function PackLibraryView({
             type="button"
             onClick={() => {
               playTap();
-              onSelectFreeVocab(selectedCategory);
+              onSelectFreeVocab('all');
             }}
             className="group absolute right-[4%] sm:right-[5%] top-[49%] sm:top-[50%] z-10 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-2xl bg-white/95 hover:bg-emerald-50 text-slate-900 border-2 border-emerald-400 border-b-4 shadow-lg transition-transform hover:scale-105 cursor-pointer"
           >
@@ -173,19 +177,17 @@ export function PackLibraryView({
               </p>
             </div>
 
-            {primaryPack && (
-              <button
-                type="button"
-                onClick={() => {
-                  playTap();
-                  onSelectPack(primaryPack, 'spiele');
-                }}
-                className="arcade-btn inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-display font-bold text-sm sm:text-base border-2 border-amber-500 border-b-4 shadow-lg cursor-pointer"
-              >
-                <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
-                {t('lib.mapQuickPlay')}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                playTap();
+                onSelectFreeVocab(selectedCategory);
+              }}
+              className="arcade-btn inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-display font-bold text-sm sm:text-base border-2 border-amber-500 border-b-4 shadow-lg cursor-pointer"
+            >
+              <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
+              {t('lib.mapQuickPlay')}
+            </button>
           </div>
         </div>
       </section>
@@ -334,7 +336,7 @@ export function PackLibraryView({
                           type="button"
                           onClick={() => {
                             playTap();
-                            onSelectPack(pack, 'spiele');
+                            onSelectPack(pack, 'spiele', 'all');
                           }}
                           className="arcade-btn inline-flex items-center justify-center gap-1.5 py-3 px-4 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-display font-bold text-base border-2 border-sky-600 border-b-4 cursor-pointer shadow-sm"
                         >

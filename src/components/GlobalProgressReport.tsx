@@ -39,6 +39,15 @@ interface CategoryStatRow {
   accuracyPct: number;
 }
 
+/** A word is understood only after several correct answers, not a single sighting. */
+const UNDERSTOOD_MIN_CORRECT = 3;
+const UNDERSTOOD_MIN_ACCURACY = 0.8;
+
+function isWordUnderstood(rec: VocabMasteryRecord | undefined): boolean {
+  if (!rec || rec.correct < UNDERSTOOD_MIN_CORRECT || rec.seen <= 0) return false;
+  return rec.correct / rec.seen >= UNDERSTOOD_MIN_ACCURACY;
+}
+
 const PROBLEM_TYPE_BUCKETS: Array<{
   id: string;
   labelEs: string;
@@ -222,7 +231,7 @@ export function GlobalProgressReport({
           practicedWords += 1;
           totalSeen += rec.seen;
           totalCorrect += rec.correct;
-          if (rec.correct / rec.seen >= 0.8) {
+          if (isWordUnderstood(rec)) {
             masteredWords += 1;
           }
         }
@@ -244,10 +253,17 @@ export function GlobalProgressReport({
     });
 
     const levelInfo = getTrainerLevelInfo(totalXp);
+    const catalogWords = categories.reduce((sum, cat) => sum + cat.totalWords, 0);
+    const understoodWords = categories.reduce((sum, cat) => sum + cat.masteredWords, 0);
+    const seenWords = categories.reduce((sum, cat) => sum + cat.practicedWords, 0);
 
     return {
       totalXp,
       level: levelInfo.level,
+      catalogWords,
+      understoodWords,
+      seenWords,
+      understoodPct: catalogWords > 0 ? Math.round((understoodWords / catalogWords) * 100) : 0,
       totalStudySec,
       totalSessions,
       uniqueCreaturesCount: uniqueCreatures.size,
@@ -378,16 +394,30 @@ export function GlobalProgressReport({
         <h2 className="font-display text-sm font-bold text-slate-900 uppercase tracking-wide mb-1.5">
           {t('report.byCategory')}
         </h2>
+        <div className="mb-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
+          <div className="font-display text-sm font-bold text-emerald-950">
+            {t('report.understoodHeadline', {
+              pct: summary.understoodPct,
+              n: summary.understoodWords,
+              total: summary.catalogWords,
+            })}
+          </div>
+          <p className="mt-0.5 text-[11px] font-semibold leading-snug text-emerald-900/80">
+            {t('report.understoodSeen', { seen: summary.seenWords })}. {t('report.understoodRule')}
+          </p>
+        </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-1">
           {summary.categories.map((cat) => {
+            const share =
+              cat.totalWords > 0 ? Math.round((cat.masteredWords / cat.totalWords) * 100) : 0;
             const barColor =
-              cat.practicedWords === 0
-                ? 'bg-slate-200'
-                : cat.accuracyPct >= 80
+              cat.masteredWords === 0
+                ? 'bg-slate-300'
+                : share >= 70
                   ? 'bg-emerald-500'
-                  : cat.accuracyPct >= 55
+                  : share >= 30
                     ? 'bg-amber-400'
-                    : 'bg-rose-400';
+                    : 'bg-sky-400';
             return (
               <div
                 key={cat.id}
@@ -395,17 +425,24 @@ export function GlobalProgressReport({
               >
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <span className="font-bold text-slate-800 truncate">{cat.label}</span>
-                  <span className="font-extrabold text-slate-600 tabular-nums shrink-0">
-                    {cat.practicedWords > 0
-                      ? `${cat.masteredWords}/${cat.totalWords} · ${cat.accuracyPct}%`
-                      : `0/${cat.totalWords}`}
+                  <span className="font-extrabold text-slate-700 tabular-nums shrink-0">
+                    {t('report.catMastered', {
+                      mastered: cat.masteredWords,
+                      total: cat.totalWords,
+                    })}
                   </span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-white overflow-hidden border border-slate-200">
                   <div
                     className={`h-full rounded-full ${barColor}`}
-                    style={{ width: `${cat.practicedWords > 0 ? cat.accuracyPct : 0}%` }}
+                    style={{ width: `${share}%` }}
                   />
+                </div>
+                <div className="text-[10px] font-semibold text-slate-500">
+                  {t('report.catMeta', {
+                    seen: cat.practicedWords,
+                    pct: cat.practicedWords > 0 ? cat.accuracyPct : 0,
+                  })}
                 </div>
               </div>
             );

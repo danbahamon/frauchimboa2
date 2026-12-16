@@ -26,6 +26,18 @@ import {
 
 type ScopeFilter = 'all' | 'inTest' | 'bonus';
 
+const ROUND_SIZE = 15;
+
+function pickRound(
+  vocab: PracticeVocabItem[],
+  boxes: Record<string, 1 | 2 | 3 | 4>
+): PracticeVocabItem[] {
+  const ranked = shuffleArray(vocab).sort(
+    (a, b) => (boxes[a.id] ?? 1) - (boxes[b.id] ?? 1)
+  );
+  return ranked.slice(0, ROUND_SIZE);
+}
+
 const BOX_COLORS: Record<number, string> = {
   1: 'bg-rose-100 text-rose-800 border-rose-200',
   2: 'bg-amber-100 text-amber-800 border-amber-200',
@@ -40,10 +52,8 @@ export function FlashcardsGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
-  const { t } = useI18n();
-  const [scope, setScope] = useState<ScopeFilter>(() =>
-    pack.vocabulary.some((v) => v.inTest) ? 'inTest' : 'all'
-  );
+  const { t, lang } = useI18n();
+  const [scope, setScope] = useState<ScopeFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [boxes, setBoxes] = useState<Record<string, 1 | 2 | 3 | 4>>(() => {
@@ -54,14 +64,18 @@ export function FlashcardsGame({
     }
     return map;
   });
+  const boxesRef = useRef(boxes);
+  boxesRef.current = boxes;
 
   const categories = useMemo(() => {
     const map = new Map<string, string>();
     for (const v of pack.vocabulary) {
-      if (!map.has(v.category)) map.set(v.category, v.categoryLabelDe);
+      if (!map.has(v.category)) {
+        map.set(v.category, lang === 'de' ? v.categoryLabelDe : v.categoryLabelEs);
+      }
     }
     return Array.from(map.entries());
-  }, [pack.vocabulary]);
+  }, [lang, pack.vocabulary]);
 
   const filteredVocab = useMemo(() => {
     return pack.vocabulary.filter((v) => {
@@ -72,8 +86,9 @@ export function FlashcardsGame({
     });
   }, [categoryFilter, pack.vocabulary, scope]);
 
+  const vocabKey = filteredVocab.map((v) => v.id).join('|');
   const [queue, setQueue] = useState<PracticeVocabItem[]>(() =>
-    shuffleArray(filteredVocab)
+    pickRound(filteredVocab, boxes)
   );
   const [flipped, setFlipped] = useState(false);
   const [combo, setCombo] = useState(0);
@@ -87,16 +102,20 @@ export function FlashcardsGame({
   const cardStartRef = useRef(Date.now());
   const sessionCompletedRef = useRef(false);
 
-  // Rebuild deck when filters change
+  // One short round. Missed cards are saved for later and are not put back in this queue.
   useEffect(() => {
-    // Prioritize lower Leitner boxes first (Box 1 before Box 4)
-    const sorted = shuffleArray(filteredVocab).sort(
-      (a, b) => (boxes[a.id] ?? 1) - (boxes[b.id] ?? 1)
-    );
-    setQueue(sorted);
+    const round = pickRound(filteredVocab, boxesRef.current);
+    setQueue(round);
     setFlipped(false);
+    setCombo(0);
+    setKnewCount(0);
+    setReviewedCount(0);
+    setFinished(false);
+    sessionCompletedRef.current = false;
     cardStartRef.current = Date.now();
-  }, [filteredVocab]);
+    // vocabKey is the stable identity of the filtered bank.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vocabKey]);
 
   const currentCard = queue[0];
 
@@ -160,15 +179,7 @@ export function FlashcardsGame({
         element: vocabToElement(currentCard),
       });
 
-      const rest = queue.slice(1);
-      // If "Nochmal üben", re-insert card 3 slots later in the Leitner queue
-      const nextQueue = knewIt
-        ? rest
-        : [
-            ...rest.slice(0, Math.min(3, rest.length)),
-            currentCard,
-            ...rest.slice(Math.min(3, rest.length)),
-          ];
+      const nextQueue = queue.slice(1);
 
       setFlipped(false);
       cardStartRef.current = Date.now();
@@ -220,7 +231,7 @@ export function FlashcardsGame({
     sessionCompletedRef.current = false;
     startTimeRef.current = Date.now();
     cardStartRef.current = Date.now();
-    setQueue(shuffleArray(filteredVocab));
+    setQueue(pickRound(filteredVocab, boxesRef.current));
     setFlipped(false);
     setCombo(0);
     setBestCombo(0);
@@ -233,8 +244,8 @@ export function FlashcardsGame({
   if (pack.vocabulary.length === 0) {
     return (
       <EmptyDataFallback
-        title="Karteikarten + Audio"
-        message="Dieses Paket enthält keine Vokabeln."
+        title={t('game.flashcards.title')}
+        message={t('game.flashcards.noVocab')}
         onBack={onBack}
       />
     );
@@ -243,7 +254,7 @@ export function FlashcardsGame({
   if (finished) {
     return (
       <GameSummaryCard
-        title="Karteikarten + Audio"
+        title={t('game.flashcards.title')}
         scorePct={reviewedCount > 0 ? (knewCount / reviewedCount) * 100 : 0}
         correctCount={knewCount}
         totalCount={reviewedCount}
@@ -264,12 +275,12 @@ export function FlashcardsGame({
   return (
     <div className="max-w-2xl mx-auto">
       <GameHeader
-        title="Karteikarten + Audio"
+        title={t('game.flashcards.title')}
         subtitle={t('game.flashcards.how')}
         combo={combo}
         onBack={onBack}
         currentStep={reviewedCount}
-        totalSteps={Math.max(filteredVocab.length, 1)}
+        totalSteps={Math.max(Math.min(filteredVocab.length, ROUND_SIZE), 1)}
         progressGradient="from-emerald-400 to-teal-500"
         rightSlot={
           <div className="flex items-center gap-2">
@@ -284,10 +295,10 @@ export function FlashcardsGame({
                   ? 'bg-sky-50 text-sky-800 border-sky-200 border-b-sky-300'
                   : 'bg-slate-100 text-slate-500 border-slate-200 border-b-slate-300'
               }`}
-              title="Automatisch vorlesen"
+              title={t('game.flashcards.autoAudio')}
             >
               {autoSpeak ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-              Auto-Audio
+              {t('game.flashcards.autoAudio')}
             </button>
             {reviewedCount > 0 && (
               <button
@@ -295,7 +306,7 @@ export function FlashcardsGame({
                 onClick={() => finishSession(knewCount, reviewedCount)}
                 className="arcade-btn px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 font-bold text-xs border-2 border-emerald-200 border-b-4 border-b-emerald-300 cursor-pointer"
               >
-                Abschließen
+                {t('game.flashcards.finish')}
               </button>
             )}
           </div>
@@ -307,10 +318,14 @@ export function FlashcardsGame({
         <div className="flex items-center gap-1.5 flex-wrap">
           {(
             [
-              { id: 'inTest', label: `Im Test (${inTestCount})` },
-              { id: 'bonus', label: `Bonus (${bonusCount})` },
-              { id: 'all', label: `Alle (${pack.vocabulary.length})` },
-            ] as const
+              ...(inTestCount > 0
+                ? [
+                    { id: 'inTest' as const, label: t('game.flashcards.inTest', { n: inTestCount }) },
+                    { id: 'bonus' as const, label: t('game.flashcards.bonus', { n: bonusCount }) },
+                  ]
+                : []),
+              { id: 'all' as const, label: t('game.flashcards.all', { n: pack.vocabulary.length }) },
+            ]
           ).map((tab) => (
             <button
               key={tab.id}
@@ -337,10 +352,10 @@ export function FlashcardsGame({
               playTap();
               setCategoryFilter(e.target.value);
             }}
-            aria-label="Kategorie filtern"
+            aria-label={t('game.flashcards.allCategories')}
             className="rounded-xl border-2 border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-sky-400"
           >
-            <option value="all">Alle Kategorien</option>
+            <option value="all">{t('game.flashcards.allCategories')}</option>
             {categories.map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
@@ -349,7 +364,7 @@ export function FlashcardsGame({
           </select>
           <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">
             <Layers className="w-3.5 h-3.5" />
-            {queue.length} übrig
+            {t('game.flashcards.left', { n: queue.length })}
           </span>
         </div>
       </div>
@@ -357,7 +372,7 @@ export function FlashcardsGame({
       {!currentCard ? (
         <div className="bg-white rounded-3xl border-2 border-slate-200 p-8 text-center">
           <p className="font-bold text-slate-600 mb-4">
-            Keine Karten für diesen Filter gefunden.
+            {t('game.flashcards.empty')}
           </p>
           <button
             type="button"
@@ -369,7 +384,7 @@ export function FlashcardsGame({
             className="arcade-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 text-white font-bold text-sm border-2 border-sky-600 border-b-4 border-b-sky-700 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            Alle Karten anzeigen
+            {t('game.flashcards.showAll')}
           </button>
         </div>
       ) : (
@@ -400,10 +415,10 @@ export function FlashcardsGame({
                     <span
                       className={`px-2.5 py-0.5 rounded-lg text-xs font-extrabold border ${BOX_COLORS[currentBox]}`}
                     >
-                      Leitner Box {currentBox}/4
+                      {t('game.flashcards.box', { n: currentBox })}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">
-                      {currentCard.categoryLabelDe}
+                      {lang === 'de' ? currentCard.categoryLabelDe : currentCard.categoryLabelEs}
                     </span>
                     {currentCard.inTest && (
                       <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-extrabold">
@@ -443,7 +458,7 @@ export function FlashcardsGame({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-extrabold border border-amber-200">
-                    Spanisch · {currentCard.categoryLabelEs}
+                    {lang === 'de' ? 'Spanisch' : 'Español'} · {currentCard.categoryLabelEs}
                   </span>
                   <SpeakButton text={currentCard.deFull} size="sm" label="DE" />
                 </div>
@@ -468,7 +483,7 @@ export function FlashcardsGame({
                 </div>
 
                 <div className="text-center text-xs font-bold text-slate-400">
-                  Wie gut wusstest du dieses Wort?
+                  {t('game.flashcards.ratePrompt')}
                 </div>
               </div>
             </div>
@@ -483,7 +498,7 @@ export function FlashcardsGame({
                 className="arcade-btn flex items-center justify-center gap-2 py-4 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-base border-2 border-rose-600 border-b-4 border-b-rose-700 cursor-pointer"
               >
                 <XCircle className="w-5 h-5" />
-                Nochmal üben (1)
+                {t('game.flashcards.again')}
               </button>
               <button
                 type="button"
@@ -491,7 +506,7 @@ export function FlashcardsGame({
                 className="arcade-btn flex items-center justify-center gap-2 py-4 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-base border-2 border-emerald-600 border-b-4 border-b-emerald-700 cursor-pointer"
               >
                 <CheckCircle2 className="w-5 h-5" />
-                Gewusst! (2)
+                {t('game.flashcards.knew')}
               </button>
             </div>
           ) : (
@@ -503,7 +518,7 @@ export function FlashcardsGame({
               }}
               className="arcade-btn w-full py-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-base border-2 border-sky-600 border-b-4 border-b-sky-700 cursor-pointer"
             >
-              Antwort umdrehen (Leertaste)
+              {t('game.flashcards.flipBtn')}
             </button>
           )}
         </>

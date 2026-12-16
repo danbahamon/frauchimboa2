@@ -118,6 +118,7 @@ export default function App() {
   const [selectedPack, setSelectedPack] = useState<PracticePack | null>(null);
   const [freeVocabCategory, setFreeVocabCategory] = useState<VocabCategoryId>('all');
   const [packVocabCategory, setPackVocabCategory] = useState<string>('all');
+  const [packWordScope, setPackWordScope] = useState<'all' | 'test'>('all');
   const [showWordBankPicker, setShowWordBankPicker] = useState(false);
   const [packProgress, setPackProgress] = useState<PackProgressData | null>(null);
   const [activeTab, setActiveTab] = useState<DashboardTab>('pruefung');
@@ -185,7 +186,11 @@ export default function App() {
     }
   };
 
-  const handleSelectPack = (pack: PracticePack, tab: DashboardTab = 'spiele') => {
+  const handleSelectPack = (
+    pack: PracticePack,
+    tab: DashboardTab = 'spiele',
+    wordScope: 'all' | 'test' = 'all'
+  ) => {
     stopSpeaking();
     sessionComboRef.current = 0;
     const loaded = loadPackProgress(pack.id);
@@ -194,6 +199,7 @@ export default function App() {
     progressRef.current = evaluated.updatedProgress;
     setSelectedPack(pack);
     setPackVocabCategory('all');
+    setPackWordScope(isFreeVocabPack(pack) ? 'all' : wordScope);
     setShowWordBankPicker(false);
     setPackProgress(evaluated.updatedProgress);
     setActiveTab(tab);
@@ -398,10 +404,18 @@ export default function App() {
 
   const effectiveVocabPack = useMemo(() => {
     if (!selectedPack) return null;
-    if (isFreeVocab || packVocabCategory === 'all') return selectedPack;
-    const filtered = selectedPack.vocabulary.filter((v) => v.category === packVocabCategory);
-    return filtered.length > 0 ? { ...selectedPack, vocabulary: filtered } : selectedPack;
-  }, [selectedPack, isFreeVocab, packVocabCategory]);
+    let vocabulary = selectedPack.vocabulary;
+    if (!isFreeVocab && packWordScope === 'test') {
+      const testWords = vocabulary.filter((v) => v.inTest);
+      if (testWords.length > 0) vocabulary = testWords;
+    }
+    if (!isFreeVocab && packVocabCategory !== 'all') {
+      const filtered = vocabulary.filter((v) => v.category === packVocabCategory);
+      if (filtered.length > 0) vocabulary = filtered;
+    }
+    if (vocabulary === selectedPack.vocabulary) return selectedPack;
+    return { ...selectedPack, vocabulary };
+  }, [selectedPack, isFreeVocab, packVocabCategory, packWordScope]);
 
   const availableVocabGames = useMemo(
     () => (effectiveVocabPack ? VOCAB_MINIGAMES.filter((g) => g.isAvailable(effectiveVocabPack)) : []),
@@ -930,12 +944,14 @@ export default function App() {
                           const cat = VOCAB_CATEGORIES.find((c) => c.id === freeVocabCategory);
                           return cat ? (lang === 'de' ? cat.labelDe : cat.labelEs) : tr('lib.freeVocabAll');
                         })()
-                    : packVocabCategory === 'all'
-                      ? tr('lib.freeVocabAll')
-                      : (() => {
-                          const cat = packVocabCategories.find((c) => c.id === packVocabCategory);
-                          return cat ? (lang === 'de' ? cat.labelDe : cat.labelEs) : tr('lib.freeVocabAll');
-                        })();
+                    : packWordScope === 'test' && packVocabCategory === 'all'
+                      ? tr('dash.wordBankTest')
+                      : packVocabCategory === 'all'
+                        ? tr('lib.freeVocabAll')
+                        : (() => {
+                            const cat = packVocabCategories.find((c) => c.id === packVocabCategory);
+                            return cat ? (lang === 'de' ? cat.labelDe : cat.labelEs) : tr('lib.freeVocabAll');
+                          })();
 
                   const hasTopics = isFreeVocab || packVocabCategories.length > 1;
 
@@ -1027,14 +1043,35 @@ export default function App() {
                             </>
                           ) : (
                             <>
+                              {selectedPack.vocabulary.some((v) => v.inTest) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    playTap();
+                                    setPackWordScope('test');
+                                    setPackVocabCategory('all');
+                                  }}
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                                    packWordScope === 'test' && packVocabCategory === 'all'
+                                      ? 'bg-amber-500 text-white border-amber-600'
+                                      : 'bg-amber-50 text-amber-900 border-amber-200 hover:border-amber-300'
+                                  }`}
+                                >
+                                  <span>{tr('dash.wordBankTest')}</span>
+                                  <span className="text-[10px] opacity-80">
+                                    {selectedPack.vocabulary.filter((v) => v.inTest).length}
+                                  </span>
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => {
                                   playTap();
+                                  setPackWordScope('all');
                                   setPackVocabCategory('all');
                                 }}
                                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
-                                  packVocabCategory === 'all'
+                                  packWordScope === 'all' && packVocabCategory === 'all'
                                     ? 'bg-emerald-500 text-white border-emerald-600'
                                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'
                                 }`}
@@ -1045,13 +1082,14 @@ export default function App() {
                                 </span>
                               </button>
                               {packVocabCategories.map((cat) => {
-                                const active = packVocabCategory === cat.id;
+                                const active = packWordScope === 'all' && packVocabCategory === cat.id;
                                 return (
                                   <button
                                     key={cat.id}
                                     type="button"
                                     onClick={() => {
                                       playTap();
+                                      setPackWordScope('all');
                                       setPackVocabCategory(cat.id);
                                     }}
                                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
