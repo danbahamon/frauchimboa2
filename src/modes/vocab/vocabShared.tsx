@@ -1,0 +1,337 @@
+import type { ReactNode } from 'react';
+import {
+  ArrowLeft,
+  Flame,
+  RotateCcw,
+  Sparkles,
+  Trophy,
+  Volume2,
+} from 'lucide-react';
+import type { PracticeVocabItem } from '../../types/practicePack';
+import type { ActiveBuddyInfo, WortMonElement } from '../../types/minigame';
+import { ConfettiBurst } from '../../components/ConfettiBurst';
+import { playTap } from '../../utils/sfx';
+import { speakGerman } from '../../utils/tts';
+
+export interface GrammarColorTheme {
+  label: string;
+  bg: string;
+  bgSoft: string;
+  border: string;
+  borderBottom: string;
+  text: string;
+  badge: string;
+  ring: string;
+  element: WortMonElement;
+}
+
+export function getArticleTheme(article?: string): GrammarColorTheme {
+  const norm = (article ?? '').trim().toLowerCase();
+  if (norm === 'der') {
+    return {
+      label: 'der',
+      bg: 'bg-sky-500 hover:bg-sky-600 text-white',
+      bgSoft: 'bg-sky-50',
+      border: 'border-sky-300',
+      borderBottom: 'border-b-sky-700',
+      text: 'text-sky-700',
+      badge: 'bg-sky-100 text-sky-800 border-sky-200',
+      ring: 'ring-sky-400',
+      element: 'der',
+    };
+  }
+  if (norm === 'die' || norm === 'die (pl.)') {
+    return {
+      label: norm === 'die (pl.)' ? 'die (Pl.)' : 'die',
+      bg: 'bg-rose-500 hover:bg-rose-600 text-white',
+      bgSoft: 'bg-rose-50',
+      border: 'border-rose-300',
+      borderBottom: 'border-b-rose-700',
+      text: 'text-rose-700',
+      badge: 'bg-rose-100 text-rose-800 border-rose-200',
+      ring: 'ring-rose-400',
+      element: 'die',
+    };
+  }
+  if (norm === 'das') {
+    return {
+      label: 'das',
+      bg: 'bg-emerald-500 hover:bg-emerald-600 text-white',
+      bgSoft: 'bg-emerald-50',
+      border: 'border-emerald-300',
+      borderBottom: 'border-b-emerald-700',
+      text: 'text-emerald-700',
+      badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      ring: 'ring-emerald-400',
+      element: 'das',
+    };
+  }
+  return {
+    label: 'Wort',
+    bg: 'bg-amber-500 hover:bg-amber-600 text-white',
+    bgSoft: 'bg-amber-50',
+    border: 'border-amber-300',
+    borderBottom: 'border-b-amber-700',
+    text: 'text-amber-800',
+    badge: 'bg-amber-100 text-amber-800 border-amber-200',
+    ring: 'ring-amber-400',
+    element: 'gram',
+  };
+}
+
+export function articleToElement(article?: string): WortMonElement {
+  return getArticleTheme(article).element;
+}
+
+export function vocabToElement(item?: PracticeVocabItem): WortMonElement {
+  if (!item) return 'der';
+  if (item.article === 'der') return 'der';
+  if (item.article === 'die' || item.article === 'die (Pl.)') return 'die';
+  if (item.article === 'das') return 'das';
+  const hash = item.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const pool: WortMonElement[] = ['der', 'die', 'das'];
+  return pool[hash % pool.length];
+}
+
+export function SpeakButton({
+  text,
+  size = 'md',
+  label,
+  className = '',
+}: {
+  text: string;
+  size?: 'sm' | 'md' | 'lg';
+  label?: string;
+  className?: string;
+}) {
+  const sizeClass =
+    size === 'sm'
+      ? 'h-8 px-2.5 text-xs gap-1'
+      : size === 'lg'
+        ? 'h-11 px-4 text-sm gap-2'
+        : 'h-9 px-3 text-xs gap-1.5';
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        speakGerman(text);
+      }}
+      title="Auf Deutsch anhören"
+      aria-label={`Vorlesen: ${text}`}
+      className={`arcade-btn inline-flex items-center justify-center rounded-xl bg-white hover:bg-sky-50 text-sky-700 font-bold border-2 border-sky-200 border-b-4 border-b-sky-300 shadow-xs cursor-pointer ${sizeClass} ${className}`}
+    >
+      <Volume2 className={size === 'lg' ? 'w-5 h-5' : 'w-4 h-4'} />
+      {label && <span>{label}</span>}
+    </button>
+  );
+}
+
+export function GameHeader({
+  title,
+  subtitle,
+  combo,
+  onBack,
+  rightSlot,
+}: {
+  title: string;
+  subtitle?: string;
+  combo: number;
+  onBack: () => void;
+  rightSlot?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-4 bg-white/90 backdrop-blur-xs rounded-2xl border-2 border-slate-200 px-3.5 py-2.5 shadow-xs">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <button
+          type="button"
+          onClick={() => {
+            playTap();
+            onBack();
+          }}
+          className="arcade-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border-2 border-slate-200 border-b-4 border-b-slate-300 cursor-pointer shrink-0"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span className="hidden sm:inline">Zurück</span>
+        </button>
+        <div className="min-w-0">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-slate-800 truncate leading-tight">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="text-xs font-semibold text-slate-500 truncate">{subtitle}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        {combo >= 2 && (
+          <div
+            key={combo}
+            className="animate-pop-in inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-extrabold text-xs sm:text-sm shadow-xs"
+          >
+            <Flame className="w-4 h-4 fill-yellow-200 text-yellow-100" />
+            <span>{combo}× Combo</span>
+          </div>
+        )}
+        {rightSlot}
+      </div>
+    </div>
+  );
+}
+
+export function GameSummaryCard({
+  title,
+  scorePct,
+  correctCount,
+  totalCount,
+  bestCombo,
+  xpEarned,
+  extraStat,
+  activeBuddy,
+  onRestart,
+  onBack,
+}: {
+  title: string;
+  scorePct: number;
+  correctCount: number;
+  totalCount: number;
+  bestCombo: number;
+  xpEarned: number;
+  extraStat?: { label: string; value: string };
+  activeBuddy: ActiveBuddyInfo | null;
+  onRestart: () => void;
+  onBack: () => void;
+}) {
+  const isGreat = scorePct >= 80;
+  const headline =
+    scorePct >= 90
+      ? 'Fantastisch! Meisterleistung!'
+      : scorePct >= 80
+        ? 'Super gemacht!'
+        : scorePct >= 55
+          ? 'Gute Runde! Weiter so!'
+          : 'Gutes Training! Gleich nochmal?';
+
+  return (
+    <div className="max-w-xl mx-auto animate-pop-in">
+      <ConfettiBurst active={isGreat} />
+      <div className="bg-white rounded-3xl border-2 border-slate-200 shadow-md p-6 sm:p-8 text-center">
+        <div className="flex items-center justify-center gap-4 mb-4">
+          {activeBuddy ? (
+            <img
+              src={activeBuddy.imagePath}
+              alt={activeBuddy.name}
+              className="w-20 h-20 object-contain mix-blend-multiply drop-shadow-xs"
+            />
+          ) : (
+            <div className="w-16 h-16 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-amber-600">
+              <Trophy className="w-9 h-9" />
+            </div>
+          )}
+        </div>
+
+        <p className="text-xs font-extrabold uppercase tracking-wider text-sky-600 mb-1">
+          {title}
+        </p>
+        <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-800 mb-2">
+          {headline}
+        </h2>
+        {activeBuddy && (
+          <p className="text-sm font-semibold text-slate-500 mb-5">
+            {activeBuddy.name} jubelt dir zu!
+          </p>
+        )}
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <div className="rounded-2xl bg-sky-50 border-2 border-sky-200 p-3">
+            <div className="text-xs font-bold text-sky-600 uppercase">Quote</div>
+            <div className="font-display text-2xl font-bold text-sky-800">
+              {Math.round(scorePct)}%
+            </div>
+          </div>
+          <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-3">
+            <div className="text-xs font-bold text-emerald-600 uppercase">Richtig</div>
+            <div className="font-display text-2xl font-bold text-emerald-800">
+              {correctCount}/{totalCount}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-amber-50 border-2 border-amber-200 p-3">
+            <div className="text-xs font-bold text-amber-600 uppercase">Best-Combo</div>
+            <div className="font-display text-2xl font-bold text-amber-800">
+              {bestCombo}×
+            </div>
+          </div>
+          <div className="rounded-2xl bg-violet-50 border-2 border-violet-200 p-3">
+            <div className="text-xs font-bold text-violet-600 uppercase">
+              {extraStat ? extraStat.label : 'XP'}
+            </div>
+            <div className="font-display text-2xl font-bold text-violet-800 flex items-center justify-center gap-1">
+              {extraStat ? (
+                extraStat.value
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" />+{xpEarned}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              playTap();
+              onRestart();
+            }}
+            className="arcade-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-base border-2 border-sky-600 border-b-4 border-b-sky-700 cursor-pointer"
+          >
+            <RotateCcw className="w-5 h-5" />
+            Nochmal spielen
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playTap();
+              onBack();
+            }}
+            className="arcade-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-base border-2 border-slate-300 border-b-4 border-b-slate-400 cursor-pointer"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            Zurück zur Arcade
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function EmptyDataFallback({
+  title,
+  message,
+  onBack,
+}: {
+  title: string;
+  message: string;
+  onBack: () => void;
+}) {
+  return (
+    <div className="max-w-lg mx-auto bg-white rounded-3xl border-2 border-slate-200 p-8 text-center shadow-sm">
+      <h2 className="font-display text-2xl font-bold text-slate-800 mb-2">{title}</h2>
+      <p className="text-slate-600 font-medium mb-6">{message}</p>
+      <button
+        type="button"
+        onClick={() => {
+          playTap();
+          onBack();
+        }}
+        className="arcade-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold border-2 border-sky-600 border-b-4 border-b-sky-700 cursor-pointer"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        Zurück
+      </button>
+    </div>
+  );
+}

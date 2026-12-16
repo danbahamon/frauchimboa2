@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(254, 243, 199, 0.85) 0%, transparent 40%),
+      radial-gradient(circle at 88% 12%, rgba(224, 242, 254, 0.85) 0%, transparent 40%),
+      radial-gradient(circle at 50% 95%, rgba(209, 250, 229, 0.65) 0%, transparent 45%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Fredoka', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-wiggle {
+  animation: wiggle 0.35s ease-in-out both;
+}
+
+.arcade-btn {
+  transition: transform 80ms ease, border-bottom-width 80ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.arcade-btn:active:not(:disabled) {
+  transform: translateY(3px);
+}
