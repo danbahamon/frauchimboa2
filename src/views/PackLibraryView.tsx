@@ -20,14 +20,19 @@ import { VOCAB_CATEGORIES, type VocabCategoryId } from '../data/germanVocab';
 import { useI18n } from '../i18n';
 import type { PracticePack } from '../types/practicePack';
 import { playTap } from '../utils/sfx';
-import { computeReadinessScore, loadPackProgress } from '../utils/storage';
+import { computeReadinessScore, loadPackProgress, type AppSettings } from '../utils/storage';
+import { HomeToolsFooter } from '../components/HomeToolsFooter';
 
 interface PackLibraryViewProps {
   packs: PracticePack[];
   loading: boolean;
   loadErrors: string[];
+  settings: AppSettings;
   onSelectPack: (pack: PracticePack, destination: 'spiele' | 'pruefung') => void;
   onSelectFreeVocab: (category: VocabCategoryId) => void;
+  onProgressImported: (nextSettings: AppSettings) => void;
+  onOpenReportPreview: () => void;
+  onQuickPrintReport: () => void;
 }
 
 const STARTER_EGGS = [
@@ -41,8 +46,12 @@ export function PackLibraryView({
   packs,
   loading,
   loadErrors,
+  settings,
   onSelectPack,
   onSelectFreeVocab,
+  onProgressImported,
+  onOpenReportPreview,
+  onQuickPrintReport,
 }: PackLibraryViewProps) {
   const { lang, t } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<VocabCategoryId>('all');
@@ -478,6 +487,13 @@ export function PackLibraryView({
           </div>
         </div>
       </section>
+      {/* Export / Import Progress, PDF Report & PWA Install Banner */}
+      <HomeToolsFooter
+        settings={settings}
+        onProgressImported={onProgressImported}
+        onOpenReportPreview={onOpenReportPreview}
+        onQuickPrintReport={onQuickPrintReport}
+      />
     </div>
   );
 }

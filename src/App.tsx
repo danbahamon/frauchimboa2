@@ -29,7 +29,9 @@ import { VOCAB_CATEGORIES, type VocabCategoryId } from './data/germanVocab';
 import type { PracticePack } from './types/practicePack';
 import type { CompleteSessionInput, RecordAttemptInput } from './types/minigame';
 import { ConfettiBurst } from './components/ConfettiBurst';
+import { GlobalProgressReport } from './components/GlobalProgressReport';
 import { ProgressInfoModal } from './components/ProgressInfoModal';
+import { WelcomeNameModal } from './components/WelcomeNameModal';
 import { TestRunner } from './modes/TestRunner';
 import { SmartDrillMode } from './modes/SmartDrillMode';
 import {
@@ -120,6 +122,8 @@ export default function App() {
   const [celebrationQueue, setCelebrationQueue] = useState<CelebrationEvent[]>([]);
   const [badgeToastQueue, setBadgeToastQueue] = useState<WortMonBadge[]>([]);
   const [showProgressModal, setShowProgressModal] = useState(false);
+  const [showReportPreview, setShowReportPreview] = useState(false);
+  const [importVersion, setImportVersion] = useState(0);
 
   // Refs keep callbacks pure and free of React StrictMode double-enqueueing
   const selectedPackRef = useRef<PracticePack | null>(null);
@@ -247,6 +251,32 @@ export default function App() {
     setSettings(next);
     saveSettings(next);
   }, []);
+
+  const handleProgressImported = useCallback((nextSettings: AppSettings) => {
+    setSettings(nextSettings);
+    setTtsMuted(nextSettings.ttsMuted);
+    setSfxMuted(nextSettings.sfxMuted);
+    setImportVersion((v) => v + 1);
+    const currentPack = selectedPackRef.current;
+    if (currentPack) {
+      const reloaded = loadPackProgress(currentPack.id);
+      progressRef.current = reloaded;
+      setPackProgress(reloaded);
+    }
+  }, []);
+
+  const handleWelcomeComplete = useCallback(
+    (studentName: string, className: string) => {
+      const updated: AppSettings = {
+        ...settings,
+        studentName,
+        className: className || settings.className,
+      };
+      setSettings(updated);
+      saveSettings(updated);
+    },
+    [settings]
+  );
 
   const handleSelectBuddy = useCallback((creatureId: string) => {
     const current = progressRef.current;
@@ -601,11 +631,16 @@ export default function App() {
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
         {!selectedPack ? (
           <PackLibraryView
+            key={importVersion}
             packs={packs}
             loading={loadingPacks}
             loadErrors={loadErrors}
+            settings={settings}
             onSelectPack={handleSelectPack}
             onSelectFreeVocab={handleSelectFreeVocab}
+            onProgressImported={handleProgressImported}
+            onOpenReportPreview={() => setShowReportPreview(true)}
+            onQuickPrintReport={() => window.print()}
           />
         ) : activeActivity ? (
           renderActiveActivity()
@@ -1094,6 +1129,25 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* First-Time Student Name Onboarding */}
+      {!settings.studentName.trim() && (
+        <WelcomeNameModal
+          initialClassName={settings.className}
+          onComplete={handleWelcomeComplete}
+          onImported={handleProgressImported}
+        />
+      )}
+
+      {/* Global PDF Progress Report (categories & problem types) */}
+      {!selectedPack && (
+        <GlobalProgressReport
+          packs={packs}
+          settings={settings}
+          previewOpen={showReportPreview}
+          onClosePreview={() => setShowReportPreview(false)}
+        />
+      )}
 
       {/* XP, Coins & Egg Progress Explainer Modal */}
       {showProgressModal && packProgress && (

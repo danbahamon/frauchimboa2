@@ -295,3 +295,86 @@ export function formatDuration(seconds: number): string {
   const s = seconds % 60;
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
+
+export interface WortMonBackupPayload {
+  format: 'wortmon-backup';
+  version: 1;
+  exportedAt: string;
+  settings: AppSettings;
+  packs: Record<string, PackProgressData>;
+}
+
+export function loadAllPackProgress(): Record<string, PackProgressData> {
+  const result: Record<string, PackProgressData> = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(PACK_PROGRESS_PREFIX)) continue;
+      const packId = key.slice(PACK_PROGRESS_PREFIX.length);
+      if (!packId) continue;
+      result[packId] = loadPackProgress(packId);
+    }
+  } catch {
+    // ignore storage access errors
+  }
+  return result;
+}
+
+export function exportAllProgress(): WortMonBackupPayload {
+  return {
+    format: 'wortmon-backup',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    settings: loadSettings(),
+    packs: loadAllPackProgress(),
+  };
+}
+
+export function importAllProgress(
+  rawJson: string
+): { ok: true; packCount: number; settings: AppSettings } | { ok: false; error: string } {
+  try {
+    const parsed = JSON.parse(rawJson.trim()) as Partial<WortMonBackupPayload>;
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      parsed.format !== 'wortmon-backup' ||
+      typeof parsed.packs !== 'object' ||
+      parsed.packs === null
+    ) {
+      return { ok: false, error: 'invalid_format' };
+    }
+
+    const currentSettings = loadSettings();
+    const mergedSettings: AppSettings = {
+      ...currentSettings,
+      ...(parsed.settings ?? {}),
+    };
+    saveSettings(mergedSettings);
+
+    let packCount = 0;
+    for (const [packId, rawPack] of Object.entries(parsed.packs)) {
+      if (!packId || !rawPack || typeof rawPack !== 'object') continue;
+      const empty = createEmptyPackProgress(packId);
+      const normalized: PackProgressData = {
+        ...empty,
+        ...rawPack,
+        packId,
+        wortmon: {
+          ...empty.wortmon,
+          ...(rawPack.wortmon ?? {}),
+          eggProgress: {
+            ...empty.wortmon.eggProgress,
+            ...(rawPack.wortmon?.eggProgress ?? {}),
+          },
+        },
+      };
+      savePackProgress(normalized);
+      packCount += 1;
+    }
+
+    return { ok: true, packCount, settings: mergedSettings };
+  } catch {
+    return { ok: false, error: 'parse_error' };
+  }
+}
