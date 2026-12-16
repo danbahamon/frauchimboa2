@@ -316,7 +316,7 @@ const de = {
   'dex.bestCombo': 'Beste Combo',
   'dex.badges': 'Orden',
   'dex.eggsTitle': 'Brut-Station (Wort-Eier)',
-  'dex.eggsBody': 'Richtige Antworten lassen das passende Ei schlüpfen (10 · 25 · 45 Antworten).',
+  'dex.eggsBody': 'Richtige Antworten brüten zufällige WortMons der passenden Farbe aus (9 pro Element).',
 
   'game.artikel-fall.badge': 'der · die · das',
   'game.artikel-fall.subtitle': 'der / die / das Arcade',
@@ -751,7 +751,7 @@ const es: Record<MsgKey, string> = {
   'dex.bestCombo': 'Mejor combo',
   'dex.badges': 'Medallas',
   'dex.eggsTitle': 'Incubadora',
-  'dex.eggsBody': 'Los aciertos hacen nacer el huevo de ese color (10 · 25 · 45 aciertos).',
+  'dex.eggsBody': 'Los aciertos incuban WortMons al azar de ese color (9 por elemento).',
 
   'game.artikel-fall.badge': 'der · die · das',
   'game.artikel-fall.subtitle': 'Arcade de artículos',

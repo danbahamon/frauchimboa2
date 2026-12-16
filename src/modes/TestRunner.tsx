@@ -439,35 +439,35 @@ export function TestRunner({
   const remainingSec = Math.max(0, examBudgetSec - elapsedSec);
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4">
+    <div className="max-w-3xl mx-auto space-y-2.5 sm:space-y-4">
       {/* Top Runner Bar */}
-      <div className="bg-white rounded-2xl border-2 border-slate-200 px-4 py-3 shadow-xs space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white rounded-2xl border-2 border-slate-200 px-3 py-2 sm:px-4 sm:py-3 shadow-xs space-y-1.5 sm:space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer shrink-0"
           >
-            <ArrowLeft className="w-4 h-4" /> {t('common.quit')}
+            <ArrowLeft className="w-4 h-4" /> <span className="hidden sm:inline">{t('common.quit')}</span>
           </button>
 
-          <div className="flex items-center gap-3 text-sm font-extrabold">
+          <div className="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm font-extrabold">
             {runnerMode === 'training' ? (
               <>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800">
-                  <Flame className="w-4 h-4 text-amber-500" /> {combo}× Combo
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl bg-amber-100 text-amber-800">
+                  <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500" /> {combo}×
                 </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800">
-                  <Sparkles className="w-4 h-4 text-emerald-600" /> +{xpEarned} XP
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl bg-emerald-100 text-emerald-800">
+                  <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600" /> +{xpEarned}
                 </span>
               </>
             ) : (
               <>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-100 text-rose-800">
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-100 text-rose-800">
                   <Swords className="w-4 h-4" /> {t('common.bossFight')}
                 </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700">
-                  <Clock className="w-4 h-4" /> {formatDuration(remainingSec)}
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl bg-slate-100 text-slate-700 tabular-nums">
+                  <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {formatDuration(remainingSec)}
                 </span>
               </>
             )}
@@ -478,31 +478,31 @@ export function TestRunner({
                 playTap();
                 setShowNavGrid((v) => !v);
               }}
-              className="px-2.5 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-extrabold cursor-pointer"
+              className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-[11px] sm:text-xs font-extrabold cursor-pointer"
             >
-              {t('common.taskProgress', { current: currentIndex + 1, total: totalQuestions })}
+              {currentIndex + 1}/{totalQuestions}
             </button>
           </div>
         </div>
 
         {/* Progress Bar / Boss HP */}
         {runnerMode === 'exam' ? (
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-600 shrink-0">
-              <Shield className="w-4 h-4" /> {t('common.bossHp')}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-rose-600 shrink-0">
+              <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {t('common.bossHp')}
             </div>
-            <div className="flex-1 h-3 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
+            <div className="flex-1 h-2 sm:h-3 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
               <div
                 className="h-full bg-gradient-to-r from-rose-500 to-amber-500 transition-all duration-300"
                 style={{ width: `${bossHpPct}%` }}
               />
             </div>
-            <span className="text-xs font-extrabold text-slate-500 shrink-0">
+            <span className="text-[11px] sm:text-xs font-extrabold text-slate-500 shrink-0">
               {answeredCount}/{totalQuestions}
             </span>
           </div>
         ) : (
-          <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+          <div className="h-1.5 sm:h-2.5 rounded-full bg-slate-100 overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 transition-all duration-300"
               style={{ width: `${progressPct}%` }}
@@ -512,7 +512,7 @@ export function TestRunner({
 
         {/* Active Buddy Cheer in Exam Mode */}
         {runnerMode === 'exam' && activeBuddy && (
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+          <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-slate-500">
             <span>{t('common.buddyFires', { name: activeBuddy.name })}</span>
           </div>
         )}
@@ -566,7 +566,7 @@ export function TestRunner({
       />
 
       {/* Bottom Action Footer */}
-      <div className="flex items-center justify-between gap-3 pt-1">
+      <div className="flex items-center justify-between gap-2 sm:gap-3 pt-0.5 sm:pt-1">
         <button
           type="button"
           disabled={currentIndex === 0}
@@ -574,7 +574,7 @@ export function TestRunner({
             playTap();
             setCurrentIndex((i) => Math.max(0, i - 1));
           }}
-          className="arcade-btn inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-white text-slate-700 font-extrabold border-2 border-slate-200 border-b-4 disabled:opacity-40 cursor-pointer"
+          className="arcade-btn inline-flex items-center gap-1.5 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-white text-slate-700 text-sm sm:text-base font-extrabold border-2 border-slate-200 border-b-4 disabled:opacity-40 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" /> {t('common.back')}
         </button>
@@ -585,25 +585,25 @@ export function TestRunner({
               type="button"
               onClick={handleTrainingCheck}
               disabled={!isQuestionAnswered(currentItem.question, currentAnswer)}
-              className="arcade-btn inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold border-2 border-emerald-600 border-b-4 disabled:opacity-40 cursor-pointer"
+              className="arcade-btn inline-flex items-center gap-2 px-5 py-2.5 sm:px-7 sm:py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white text-sm sm:text-base font-extrabold border-2 border-emerald-600 border-b-4 disabled:opacity-40 cursor-pointer"
             >
-              <CheckCircle2 className="w-5 h-5" /> {t('common.check')}
+              <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" /> {t('common.check')}
             </button>
           ) : (
             <button
               type="button"
               onClick={handleNextQuestion}
-              className="arcade-btn inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold border-2 border-sky-600 border-b-4 cursor-pointer"
+              className="arcade-btn inline-flex items-center gap-2 px-5 py-2.5 sm:px-7 sm:py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white text-sm sm:text-base font-extrabold border-2 border-sky-600 border-b-4 cursor-pointer"
             >
               {currentIndex + 1 < totalQuestions ? t('common.next') : t('common.seeResults')}
-              <ArrowRight className="w-5 h-5" />
+              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           )
         ) : currentIndex + 1 < totalQuestions ? (
           <button
             type="button"
             onClick={handleNextQuestion}
-            className="arcade-btn inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold border-2 border-sky-600 border-b-4 cursor-pointer"
+            className="arcade-btn inline-flex items-center gap-2 px-5 py-2.5 sm:px-7 sm:py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white text-sm sm:text-base font-extrabold border-2 border-sky-600 border-b-4 cursor-pointer"
           >
             {t('common.next')} <ArrowRight className="w-4 h-4" />
           </button>
@@ -611,7 +611,7 @@ export function TestRunner({
           <button
             type="button"
             onClick={handleSubmitExam}
-            className="arcade-btn inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold border-2 border-rose-600 border-b-4 cursor-pointer"
+            className="arcade-btn inline-flex items-center gap-2 px-5 py-2.5 sm:px-7 sm:py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white text-sm sm:text-base font-extrabold border-2 border-rose-600 border-b-4 cursor-pointer"
           >
             <Swords className="w-4 h-4" /> {t('common.submitExam')}
           </button>

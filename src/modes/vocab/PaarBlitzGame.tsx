@@ -8,6 +8,7 @@ import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
   EmptyDataFallback,
+  fitWordClass,
   GameHeader,
   GameSummaryCard,
   getArticleTheme,
@@ -389,36 +390,36 @@ export function PaarBlitzGame({
 
       {/* Score & Fever Bar */}
       <div
-        className={`mb-4 rounded-2xl border-2 p-3 flex flex-wrap items-center justify-between gap-3 transition-colors ${
+        className={`mb-2 sm:mb-4 rounded-2xl border-2 px-3 py-2 sm:p-3 flex items-center justify-between gap-2 transition-colors ${
           isFever
             ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-white border-orange-500 shadow-md'
             : 'bg-white text-slate-800 border-slate-200 shadow-xs'
         }`}
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <div
-            className={`px-3 py-1 rounded-xl font-display font-bold text-base flex items-center gap-1 ${
+            className={`px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-xl font-display font-bold text-xs sm:text-base flex items-center gap-1 ${
               isFever
                 ? 'bg-white/25 text-white'
                 : 'bg-amber-100 text-amber-800'
             }`}
           >
-            {isFever ? <Flame className="w-4 h-4 fill-yellow-200" /> : <Zap className="w-4 h-4" />}
+            {isFever ? <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-yellow-200" /> : <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
             ×{multiplier} {multiplier === 5 ? 'FEVER!' : multiplier >= 2 ? 'MULTI' : 'NORMAL'}
           </div>
-          <span className={`text-xs font-bold ${isFever ? 'text-white/90' : 'text-slate-500'}`}>
-            {matchedPairIds.length}/{currentWavePairs.length} Paare in dieser Welle
+          <span className={`text-[11px] sm:text-xs font-bold ${isFever ? 'text-white/90' : 'text-slate-500'}`}>
+            {matchedPairIds.length}/{currentWavePairs.length}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 font-display text-xl font-bold">
-          <Sparkles className="w-5 h-5" />
-          <span>{score.toLocaleString('de-DE')} Pkt</span>
+        <div className="flex items-center gap-1 font-display text-base sm:text-xl font-bold">
+          <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
+          <span>{score.toLocaleString('de-DE')}</span>
         </div>
       </div>
 
-      {/* Tile Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
+      {/* Tile Grid — 3 cols on mobile (4 compact rows) so all 12 tiles fit with zero scroll */}
+      <div className="grid grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
         {tiles.map((tile) => {
           const isMatched = matchedPairIds.includes(tile.pairId);
           const isSelected = selectedTileId === tile.tileId;
@@ -429,9 +430,9 @@ export function PaarBlitzGame({
             return (
               <div
                 key={tile.tileId}
-                className="h-24 sm:h-28 rounded-2xl border-2 border-dashed border-emerald-200 bg-emerald-50/40 flex items-center justify-center text-emerald-500 font-bold text-xs"
+                className="h-[4.75rem] sm:h-28 rounded-2xl border-2 border-dashed border-emerald-200 bg-emerald-50/40 flex items-center justify-center text-emerald-500 font-bold text-xs"
               >
-                ✓ Gelöst
+                ✓
               </div>
             );
           }
@@ -456,10 +457,10 @@ export function PaarBlitzGame({
               key={tile.tileId}
               type="button"
               onClick={() => handleTileClick(tile)}
-              className={`arcade-btn relative h-24 sm:h-28 p-3 rounded-2xl border-2 border-b-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${cardClass}`}
+              className={`arcade-btn relative h-[4.75rem] sm:h-28 px-1.5 py-2 sm:p-3 rounded-2xl border-2 border-b-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${cardClass}`}
             >
               <span
-                className={`absolute top-2 left-2.5 text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
+                className={`absolute top-1.5 left-1.5 sm:top-2 sm:left-2.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider px-1 sm:px-1.5 py-0.5 rounded-md ${
                   isSelected || isWrong
                     ? 'bg-white/25 text-white'
                     : tile.side === 'de'
@@ -471,7 +472,7 @@ export function PaarBlitzGame({
               >
                 {tile.side === 'de' ? 'DE' : 'ES'}
               </span>
-              <span className="font-display text-sm sm:text-base font-bold leading-snug break-words mt-2">
+              <span className={`font-display font-bold mt-2.5 sm:mt-2 ${fitWordClass(tile.label, 'sm')}`}>
                 {tile.label}
               </span>
             </button>

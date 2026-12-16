@@ -84,6 +84,54 @@ export function articleToElement(article?: string): WortMonElement {
   return getArticleTheme(article).element;
 }
 
+/**
+ * Returns responsive font-size + wrapping classes so German words fit cleanly
+ * without mid-word line breaks on mobile screens.
+ */
+export function fitWordClass(
+  text: string,
+  size: 'lg' | 'md' | 'sm' = 'md'
+): string {
+  const trimmed = text.trim();
+  const words = trimmed.split(/\s+/);
+  const longestWordLen = words.reduce((max, w) => Math.max(max, w.length), 0);
+  const totalLen = trimmed.length;
+  const singleWord = words.length === 1;
+  const wrapClass = singleWord ? 'whitespace-nowrap' : 'break-normal';
+
+  if (size === 'lg') {
+    if (longestWordLen >= 16 || totalLen >= 24) {
+      return `text-xl sm:text-3xl leading-tight ${wrapClass}`;
+    }
+    if (longestWordLen >= 12 || totalLen >= 18) {
+      return `text-2xl sm:text-3xl leading-tight ${wrapClass}`;
+    }
+    return `text-3xl sm:text-4xl leading-tight ${wrapClass}`;
+  }
+
+  if (size === 'md') {
+    if (longestWordLen >= 16 || totalLen >= 22) {
+      return `text-xs sm:text-base leading-tight ${wrapClass}`;
+    }
+    if (longestWordLen >= 12 || totalLen >= 16) {
+      return `text-sm sm:text-lg leading-tight ${wrapClass}`;
+    }
+    return `text-base sm:text-lg leading-tight ${wrapClass}`;
+  }
+
+  // 'sm' — narrow 3-column tiles, lanes, gates
+  if (longestWordLen >= 15 || totalLen >= 20) {
+    return `text-[10px] sm:text-sm leading-tight ${wrapClass}`;
+  }
+  if (longestWordLen >= 11 || totalLen >= 15) {
+    return `text-[11px] sm:text-sm leading-tight ${wrapClass}`;
+  }
+  if (longestWordLen >= 8 || totalLen >= 11) {
+    return `text-xs sm:text-base leading-tight ${wrapClass}`;
+  }
+  return `text-sm sm:text-base leading-tight ${wrapClass}`;
+}
+
 export function vocabToElement(item?: PracticeVocabItem): WortMonElement {
   if (!item) return 'der';
   if (item.article === 'der') return 'der';
@@ -158,39 +206,39 @@ export function GameHeader({
   const pct = hasProgress ? Math.round((clampedStep / totalSteps) * 100) : 0;
 
   return (
-    <div className="mb-4 bg-white/95 backdrop-blur-xs rounded-2xl border-2 border-slate-200 px-3.5 py-2.5 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
+    <div className="mb-2 sm:mb-4 bg-white/95 backdrop-blur-xs rounded-2xl border-2 border-slate-200 px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 shadow-xs">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => {
               playTap();
               onBack();
             }}
-            className="arcade-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border-2 border-slate-200 border-b-4 border-b-slate-300 cursor-pointer shrink-0"
+            className="arcade-btn inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm border-2 border-slate-200 border-b-4 border-b-slate-300 cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">{t('common.back')}</span>
           </button>
           <div className="min-w-0">
-            <h2 className="font-display text-lg sm:text-xl font-bold text-slate-800 truncate leading-tight">
+            <h2 className="font-display text-base sm:text-xl font-bold text-slate-800 truncate leading-tight">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-xs font-semibold text-slate-500 truncate">{subtitle}</p>
+              <p className="hidden sm:block text-xs font-semibold text-slate-500 truncate">{subtitle}</p>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {combo >= 2 && (
             <div
               key={combo}
-              className="animate-pop-in inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-extrabold text-xs sm:text-sm shadow-xs"
+              className="animate-pop-in inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-extrabold text-[11px] sm:text-sm shadow-xs"
             >
-              <Flame className="w-4 h-4 fill-yellow-200 text-yellow-100" />
+              <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-yellow-200 text-yellow-100" />
               <span>
-                {combo}× {t('common.combo')}
+                {combo}×
               </span>
             </div>
           )}
@@ -199,8 +247,8 @@ export function GameHeader({
       </div>
 
       {hasProgress && totalSteps !== undefined && (
-        <div className="mt-2.5 pt-2 border-t border-slate-100">
-          <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-500 mb-1">
+        <div className="mt-1.5 pt-1.5 sm:mt-2.5 sm:pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-extrabold text-slate-500 mb-0.5 sm:mb-1">
             <span>
               {t('common.taskProgress', {
                 current: Math.min(clampedStep + 1, totalSteps),
@@ -209,7 +257,7 @@ export function GameHeader({
             </span>
             <span className="tabular-nums text-sky-700">{pct}%</span>
           </div>
-          <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden border border-slate-200/80">
+          <div className="h-1.5 sm:h-2.5 w-full rounded-full bg-slate-100 overflow-hidden border border-slate-200/80">
             <div
               className={`h-full rounded-full bg-gradient-to-r ${progressGradient} transition-all duration-300`}
               style={{ width: `${Math.max(4, pct)}%` }}

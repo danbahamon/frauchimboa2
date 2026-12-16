@@ -9,6 +9,7 @@ import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
   EmptyDataFallback,
+  fitWordClass,
   GameHeader,
   GameSummaryCard,
   vocabToElement,
@@ -413,18 +414,18 @@ export function WortRunnerGame({
       />
 
       {/* Prompt Banner */}
-      <div className="mb-3 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 text-white p-3.5 sm:p-4 text-center shadow-md border-2 border-sky-600">
-        <div className="text-[11px] font-extrabold uppercase tracking-wider text-sky-100">
+      <div className="mb-2 sm:mb-3 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 text-white px-3 py-2 sm:p-4 text-center shadow-md border-2 border-sky-600">
+        <div className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-sky-100">
           {direction === 'es_to_de' ? 'Finde das deutsche Wort für:' : 'Finde die spanische Übersetzung für:'}
         </div>
-        <div className="font-display text-2xl sm:text-3xl font-bold mt-0.5">
+        <div className={`font-display font-bold mt-0.5 ${fitWordClass(currentRound.prompt, 'lg')}`}>
           {currentRound.prompt}
         </div>
       </div>
 
       {/* 3-Lane Arcade Track */}
       <div className="relative rounded-3xl border-2 border-slate-300 bg-gradient-to-b from-slate-800 via-slate-700 to-slate-800 shadow-lg overflow-hidden select-none">
-        <div className="relative grid grid-cols-3 h-[340px] sm:h-[380px]">
+        <div className="relative grid grid-cols-3 h-[275px] sm:h-[380px]">
           {[0, 1, 2].map((laneIdx) => {
             const isActive = playerLane === laneIdx;
             return (
@@ -479,9 +480,9 @@ export function WortRunnerGame({
               return (
                 <div
                   key={`${currentRound.id}_${idx}`}
-                  className={`rounded-2xl border-2 border-b-4 px-1.5 py-2.5 sm:py-3 text-center shadow-md transition-transform ${gateClass}`}
+                  className={`rounded-2xl border-2 border-b-4 px-1 sm:px-1.5 py-2 sm:py-3 text-center shadow-md transition-transform ${gateClass}`}
                 >
-                  <div className="font-display text-xs sm:text-base font-bold leading-snug break-words">
+                  <div className={`font-display font-bold ${fitWordClass(label, 'sm')}`}>
                     {label}
                   </div>
                 </div>

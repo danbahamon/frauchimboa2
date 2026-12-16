@@ -365,19 +365,19 @@ export function GrammatikTurmGame({
       />
 
       {/* Battle Arena */}
-      <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-5 sm:p-6 mb-5 border-2 border-indigo-800 shadow-lg text-white">
-        <div className="grid grid-cols-2 gap-4 items-center">
+      <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-3 sm:p-6 mb-2.5 sm:mb-5 border-2 border-indigo-800 shadow-lg text-white">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 items-center">
           {/* Player Buddy */}
           <div
-            className={`flex flex-col items-center text-center p-3 rounded-2xl bg-white/10 border border-white/15 ${
+            className={`flex flex-col items-center text-center p-2 sm:p-3 rounded-2xl bg-white/10 border border-white/15 ${
               playerShake ? 'animate-wiggle' : ''
             }`}
           >
-            <div className="flex items-center gap-1 mb-2">
+            <div className="flex items-center gap-1 mb-1 sm:mb-2">
               {[0, 1, 2].map((h) => (
                 <Heart
                   key={h}
-                  className={`w-4 h-4 ${
+                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
                     h < playerHearts
                       ? 'text-rose-400 fill-rose-400'
                       : 'text-slate-600'
@@ -389,17 +389,17 @@ export function GrammatikTurmGame({
               <img
                 src={activeBuddy.imagePath}
                 alt={activeBuddy.name}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/95 p-1 object-contain shadow-md mb-2"
+                className="w-12 h-12 sm:w-20 sm:h-20 rounded-2xl bg-white/95 p-1 object-contain shadow-md mb-1 sm:mb-2"
               />
             ) : (
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center shadow-md mb-2">
-                <Shield className="w-9 h-9 text-white" />
+              <div className="w-12 h-12 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center shadow-md mb-1 sm:mb-2">
+                <Shield className="w-7 h-7 sm:w-9 sm:h-9 text-white" />
               </div>
             )}
-            <div className="font-display font-bold text-sm sm:text-base">
+            <div className="font-display font-bold text-xs sm:text-base">
               {activeBuddy?.name ?? 'Dein WortMon'}
             </div>
-            <div className="text-[11px] font-bold text-amber-300">
+            <div className="hidden sm:block text-[11px] font-bold text-amber-300">
               {inputMode === 'typing' ? '⚡ 2× Krit-Modus aktiv' : 'Zauber-Auswahl'}
             </div>
           </div>
@@ -505,7 +505,7 @@ export function GrammatikTurmGame({
         )}
 
         {/* Sentence Display */}
-        <p className="font-display text-xl sm:text-2xl font-bold text-slate-800 leading-relaxed mb-6">
+        <p className="font-display text-lg sm:text-2xl font-bold text-slate-800 leading-snug sm:leading-relaxed mb-3.5 sm:mb-6">
           {feedback ? (
             <span>{feedback.completedSentence}</span>
           ) : (
@@ -513,7 +513,7 @@ export function GrammatikTurmGame({
               /^_+$/.test(part) ? (
                 <span
                   key={idx}
-                  className="inline-block min-w-[5rem] mx-1 px-3 py-0.5 rounded-xl bg-amber-100 border-2 border-dashed border-amber-400 text-amber-700 text-center"
+                  className="inline-block min-w-[4rem] sm:min-w-[5rem] mx-1 px-2.5 sm:px-3 py-0.5 rounded-xl bg-amber-100 border-2 border-dashed border-amber-400 text-amber-700 text-center"
                 >
                   ???
                 </span>
@@ -526,7 +526,7 @@ export function GrammatikTurmGame({
 
         {/* Choice Mode */}
         {inputMode === 'choice' && !feedback && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
             {choices.map((opt, i) => (
               <button
                 key={opt}

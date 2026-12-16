@@ -554,22 +554,22 @@ export function QuestionCard({
   return (
     <div className="animate-pop-in bg-white rounded-3xl border-2 border-slate-200/90 shadow-lg shadow-slate-200/60 overflow-hidden">
       {/* Top Question Meta Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 bg-slate-50 border-b border-slate-100">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold tracking-wide">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-3 py-2 sm:px-5 sm:py-3.5 bg-slate-50 border-b border-slate-100">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] sm:text-xs font-extrabold tracking-wide truncate max-w-[11rem] sm:max-w-none">
             {sectionTitle}
           </span>
           {question.letter && (
-            <span className="px-2 py-0.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">
+            <span className="px-1.5 py-0.5 sm:px-2 rounded-lg bg-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold shrink-0">
               {question.letter})
             </span>
           )}
-          <span className="text-xs font-bold text-slate-400">
-            {question.points} {question.points === 1 ? t('q.point') : t('q.points')}
+          <span className="text-[11px] sm:text-xs font-bold text-slate-400 shrink-0">
+            {question.points}P
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {canToggleTapType && mode === 'training' && (
             <button
               type="button"
@@ -618,22 +618,22 @@ export function QuestionCard({
       </div>
 
       {/* Main Content */}
-      <div className="p-5 sm:p-7 space-y-5">
+      <div className="p-3.5 sm:p-7 space-y-3 sm:space-y-5">
         {lang === 'es' && sectionInstruction.trim() !== '' && (
-          <p className="text-[11px] font-extrabold uppercase tracking-wide text-amber-700">
+          <p className="hidden sm:block text-[11px] font-extrabold uppercase tracking-wide text-amber-700">
             {t('q.instructionNote')}
           </p>
         )}
-        <p className="text-sm font-semibold text-slate-500">{sectionInstruction}</p>
+        <p className="text-xs sm:text-sm font-semibold text-slate-500 leading-snug">{sectionInstruction}</p>
 
         {question.leadIn && (
-          <p className="text-sm font-bold text-slate-700 bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200">
+          <p className="text-xs sm:text-sm font-bold text-slate-700 bg-slate-50 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-slate-200">
             {question.leadIn}
           </p>
         )}
 
         {showHint && mode === 'training' && (
-          <div className="flex items-start gap-2 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-semibold">
+          <div className="flex items-start gap-2 px-3 py-2 sm:px-4 sm:py-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-semibold">
             <Sparkles className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
             <div>
               {question.hint && <p>{question.hint}</p>}
@@ -646,14 +646,22 @@ export function QuestionCard({
 
         {/* 1. ARTICLE & PLURAL */}
         {payload.type === 'article_plural' && (
-          <div className="space-y-5">
-            <div className="text-center py-4 px-4 rounded-2xl bg-slate-50 border border-slate-200">
-              <p className="text-3xl sm:text-4xl font-display font-bold text-slate-800">
+          <div className="space-y-3 sm:space-y-5">
+            <div className="text-center py-3 px-3 sm:py-4 sm:px-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <p
+                className={`font-display font-bold text-slate-800 whitespace-nowrap ${
+                  payload.noun.length >= 15
+                    ? 'text-xl sm:text-3xl'
+                    : payload.noun.length >= 11
+                      ? 'text-2xl sm:text-4xl'
+                      : 'text-3xl sm:text-4xl'
+                }`}
+              >
                 <span className="text-slate-400 mr-2">{answer.article || '___'}</span>
                 {payload.noun}
               </p>
               {payload.showSpanishHint && payload.es && (
-                <p className="mt-2 text-sm font-bold text-slate-500">({payload.es})</p>
+                <p className="mt-1 sm:mt-2 text-xs sm:text-sm font-bold text-slate-500">({payload.es})</p>
               )}
             </div>
 
@@ -794,9 +802,9 @@ export function QuestionCard({
             <p className="text-xs font-bold text-slate-500">
               {t('q.matchHow')}
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               {/* Left German Column */}
-              <div className="space-y-2.5">
+              <div className="space-y-2 sm:space-y-2.5">
                 {payload.pairs.map((pair, idx) => {
                   const pairedRight = answer.pairs?.[pair.id];
                   const isSelected = selectedLeftId === pair.id;
@@ -811,7 +819,7 @@ export function QuestionCard({
                   return (
                     <div
                       key={pair.id}
-                      className={`flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl border-2 border-b-4 transition ${
+                      className={`flex items-center justify-between gap-1 sm:gap-2 px-2 py-2 sm:px-3.5 sm:py-3 rounded-xl sm:rounded-2xl border-2 border-b-4 transition ${
                         locked
                           ? pairOk
                             ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
@@ -835,20 +843,20 @@ export function QuestionCard({
                             setSelectedLeftId(isSelected ? null : pair.id);
                           }
                         }}
-                        className="flex items-center gap-2.5 flex-1 text-left font-bold cursor-pointer disabled:cursor-default"
+                        className="flex items-center gap-1.5 sm:gap-2.5 flex-1 min-w-0 text-left text-xs sm:text-sm font-bold cursor-pointer disabled:cursor-default leading-tight"
                       >
-                        <span className="w-6 h-6 rounded-full bg-white/80 text-xs font-extrabold flex items-center justify-center border border-current/20 shrink-0">
+                        <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white/80 text-[11px] sm:text-xs font-extrabold flex items-center justify-center border border-current/20 shrink-0">
                           {idx + 1}
                         </span>
-                        <span>{pair.left}</span>
+                        <span className="break-normal">{pair.left}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => speakGerman(pair.left)}
                         aria-label={`${pair.left} anhören`}
-                        className="p-1.5 rounded-lg hover:bg-white/70 text-slate-500 cursor-pointer"
+                        className="p-1 sm:p-1.5 rounded-lg hover:bg-white/70 text-slate-500 cursor-pointer shrink-0"
                       >
-                        <Volume2 className="w-4 h-4" />
+                        <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </button>
                     </div>
                   );
@@ -856,7 +864,7 @@ export function QuestionCard({
               </div>
 
               {/* Right Spanish Column */}
-              <div className="space-y-2.5">
+              <div className="space-y-2 sm:space-y-2.5">
                 {matchingRightItems.map((rightText) => {
                   const matchedLeftIdx = payload.pairs.findIndex(
                     (p) => answer.pairs?.[p.id] === rightText
@@ -894,11 +902,11 @@ export function QuestionCard({
                           onChange({ ...answer, pairs: nextPairs });
                         }
                       }}
-                      className={`arcade-btn w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl border-2 border-b-4 text-left font-bold cursor-pointer disabled:cursor-default ${colorClass}`}
+                      className={`arcade-btn w-full flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-3.5 sm:py-3 rounded-xl sm:rounded-2xl border-2 border-b-4 text-left text-xs sm:text-sm font-bold leading-tight cursor-pointer disabled:cursor-default ${colorClass}`}
                     >
-                      <span>{rightText}</span>
+                      <span className="break-normal">{rightText}</span>
                       {isMatched && (
-                        <span className="w-6 h-6 rounded-full bg-white/85 text-xs font-extrabold flex items-center justify-center border border-current/20 shrink-0">
+                        <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white/85 text-[11px] sm:text-xs font-extrabold flex items-center justify-center border border-current/20 shrink-0">
                           {matchedLeftIdx + 1}
                         </span>
                       )}

@@ -1,6 +1,7 @@
 import type { UiLang } from '../i18n';
 import type { PracticePack } from '../types/practicePack';
 import type { CompleteSessionInput, RecordAttemptInput, WortMonElement } from '../types/minigame';
+import { EVO_XP_STAGE_2, EVO_XP_STAGE_3, WORTMON_LINES, getCreatureById } from '../wortmon/catalog';
 
 export interface AppSettings {
   studentName: string;
@@ -47,6 +48,8 @@ export interface WortMonProgress {
   comboBest: number;
   eggProgress: Record<WortMonElement, number>;
   unlockedCreatures: string[];
+  /** Per-WortMon evolutionary line XP (keyed by lineId, e.g. 'der-a'). */
+  lineXp: Record<string, number>;
   activeBuddyId: string | null;
   badges: string[];
 }
@@ -85,6 +88,7 @@ export function createEmptyPackProgress(packId: string): PackProgressData {
       comboBest: 0,
       eggProgress: { der: 0, die: 0, das: 0, gram: 0 },
       unlockedCreatures: [],
+      lineXp: {},
       activeBuddyId: null,
       badges: [],
     },
@@ -126,6 +130,9 @@ export function loadPackProgress(packId: string): PackProgressData {
           ...empty.wortmon.eggProgress,
           ...(parsed.wortmon?.eggProgress ?? {}),
         },
+        lineXp: {
+          ...(parsed.wortmon?.lineXp ?? {}),
+        },
       },
     };
   } catch {
@@ -157,6 +164,7 @@ export function recordAttemptInStorage(
     wortmon: {
       ...current.wortmon,
       eggProgress: { ...current.wortmon.eggProgress },
+      lineXp: { ...(current.wortmon.lineXp ?? {}) },
     },
   };
 
@@ -204,6 +212,69 @@ export function recordAttemptInStorage(
     next.wortmon.comboBest = Math.max(next.wortmon.comboBest, currentCombo);
     const el: WortMonElement = attempt.element ?? 'gram';
     next.wortmon.eggProgress[el] = (next.wortmon.eggProgress[el] ?? 0) + 1;
+
+    // Distribute 3 Evo XP per correct answer across hatched, non-maxed WortMons:
+    // +2 to Active Buddy (if hatched & not Stage 3), +1 to a hatched team-mate
+    // (or all 3 to hatched non-maxed WortMons when Buddy is already Stage 3).
+    const unlockedSet = new Set(next.wortmon.unlockedCreatures);
+    const getEffectiveXp = (lineId: string): number => {
+      const stored = next.wortmon.lineXp[lineId] ?? 0;
+      if (unlockedSet.has(`${lineId}3`)) return Math.max(stored, EVO_XP_STAGE_3);
+      if (unlockedSet.has(`${lineId}2`)) return Math.max(stored, EVO_XP_STAGE_2);
+      return stored;
+    };
+
+    const hatchedNonMaxed = WORTMON_LINES.filter((line) => {
+      if (!unlockedSet.has(line.stages[0].id)) return false;
+      return !unlockedSet.has(line.stages[2].id) && getEffectiveXp(line.lineId) < EVO_XP_STAGE_3;
+    });
+
+    if (hatchedNonMaxed.length > 0) {
+      let remainingEvoXp = 3;
+      const buddy = getCreatureById(next.wortmon.activeBuddyId);
+      const buddyLineId = buddy?.lineId;
+
+      if (buddyLineId && hatchedNonMaxed.some((l) => l.lineId === buddyLineId)) {
+        const cur = getEffectiveXp(buddyLineId);
+        const add = Math.min(2, EVO_XP_STAGE_3 - cur);
+        if (add > 0) {
+          next.wortmon.lineXp[buddyLineId] = cur + add;
+          remainingEvoXp -= add;
+        }
+      }
+
+      if (remainingEvoXp > 0) {
+        const pickPartner = () => {
+          const candidates = hatchedNonMaxed.filter(
+            (l) => getEffectiveXp(l.lineId) < EVO_XP_STAGE_3
+          );
+          if (candidates.length === 0) return null;
+          // Prioritize Stage 1s of matching element -> Stage 2s of matching element -> any Stage 1 -> any Stage 2
+          const others = candidates.filter((l) => l.lineId !== buddyLineId);
+          const pool = others.length > 0 ? others : candidates;
+          const tier = (line: (typeof WORTMON_LINES)[number]) => {
+            const isStage1 = !unlockedSet.has(line.stages[1].id);
+            const sameEl = line.element === el;
+            if (sameEl && isStage1) return 0;
+            if (isStage1) return 1;
+            if (sameEl) return 2;
+            return 3;
+          };
+          pool.sort((a, b) => {
+            const td = tier(a) - tier(b);
+            if (td !== 0) return td;
+            return getEffectiveXp(a.lineId) - getEffectiveXp(b.lineId);
+          });
+          return pool[0];
+        };
+
+        const target = pickPartner();
+        if (target) {
+          const cur = getEffectiveXp(target.lineId);
+          next.wortmon.lineXp[target.lineId] = Math.min(EVO_XP_STAGE_3, cur + remainingEvoXp);
+        }
+      }
+    }
   } else {
     next.wortmon.xp += 3; // small effort XP
   }
@@ -366,6 +437,9 @@ export function importAllProgress(
           eggProgress: {
             ...empty.wortmon.eggProgress,
             ...(rawPack.wortmon?.eggProgress ?? {}),
+          },
+          lineXp: {
+            ...(rawPack.wortmon?.lineXp ?? {}),
           },
         },
       };

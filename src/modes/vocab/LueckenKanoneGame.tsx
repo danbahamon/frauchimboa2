@@ -8,6 +8,7 @@ import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
   EmptyDataFallback,
+  fitWordClass,
   GameHeader,
   GameSummaryCard,
   SpeakButton,
@@ -358,10 +359,10 @@ export function LueckenKanoneGame({
       />
 
       {/* Target Sentence Card */}
-      <div className="bg-white rounded-3xl border-2 border-slate-200 shadow-md p-5 sm:p-6 mb-4 text-center">
-        <div className="flex items-center justify-center gap-2 mb-3 flex-wrap">
+      <div className="bg-white rounded-3xl border-2 border-slate-200 shadow-md p-3.5 sm:p-6 mb-2.5 sm:mb-4 text-center">
+        <div className="flex items-center justify-center gap-2 mb-2 sm:mb-3 flex-wrap">
           {currentRound.esHint && (
-            <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-extrabold">
+            <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] sm:text-xs font-extrabold">
               Hinweis: {currentRound.esHint}
             </span>
           )}
@@ -372,12 +373,12 @@ export function LueckenKanoneGame({
           />
         </div>
 
-        <p className="font-display text-xl sm:text-2xl font-bold text-slate-800 leading-relaxed">
+        <p className="font-display text-lg sm:text-2xl font-bold text-slate-800 leading-snug sm:leading-relaxed">
           {parts.length > 1 ? (
             <>
               {parts[0]}
               <span
-                className={`inline-flex items-center gap-1 mx-1.5 px-3.5 py-0.5 rounded-2xl border-2 transition-all align-baseline ${
+                className={`inline-flex items-center gap-1 mx-1.5 px-3 py-0.5 rounded-2xl border-2 transition-all align-baseline ${
                   solvedWord
                     ? missedRound
                       ? 'bg-amber-100 border-amber-400 text-amber-900'
@@ -402,7 +403,7 @@ export function LueckenKanoneGame({
         </p>
 
         {solvedWord && (
-          <div className="animate-pop-in mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+          <div className="animate-pop-in mt-2 sm:mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
             <Volume2 className="w-3.5 h-3.5" />
             {missedRound
               ? `Lösung: ${currentRound.blankAnswer}`
@@ -412,16 +413,16 @@ export function LueckenKanoneGame({
       </div>
 
       {/* Floating Word-Bank Bubble Sky Arena */}
-      <div className="relative rounded-3xl border-2 border-sky-200 bg-gradient-to-b from-sky-100/80 via-indigo-50/60 to-white p-5 sm:p-6 shadow-inner overflow-hidden">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5 py-3">
+      <div className="relative rounded-3xl border-2 border-sky-200 bg-gradient-to-b from-sky-100/80 via-indigo-50/60 to-white p-3 sm:p-6 shadow-inner overflow-hidden">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-5 py-1.5 sm:py-3">
           {currentRound.bubbles.map((word, idx) => {
             const isPopped = poppedWrong.includes(word);
             const isCorrectBubble =
               solvedWord !== null &&
               normalizeText(word) === normalizeText(currentRound.blankAnswer);
 
-            const floatY = Math.sin(tick + idx * 1.35) * 7;
-            const floatX = Math.cos(tick * 0.7 + idx * 1.1) * 4;
+            const floatY = Math.sin(tick + idx * 1.35) * 5;
+            const floatX = Math.cos(tick * 0.7 + idx * 1.1) * 3;
             const colorClass = BUBBLE_COLORS[idx % BUBBLE_COLORS.length];
 
             return (
@@ -439,7 +440,7 @@ export function LueckenKanoneGame({
                   type="button"
                   disabled={isPopped || !!solvedWord}
                   onClick={() => handleShoot(word)}
-                  className={`arcade-btn relative w-full min-h-[4.25rem] px-3 py-3 rounded-full border-2 border-b-4 font-display text-base sm:text-lg font-bold shadow-md transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                  className={`arcade-btn relative w-full min-h-[3.25rem] sm:min-h-[4.25rem] px-2.5 sm:px-3 py-2 sm:py-3 rounded-full border-2 border-b-4 font-display font-bold shadow-md transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 ${fitWordClass(word, 'md')} ${
                     isPopped
                       ? 'opacity-25 scale-90 bg-slate-200 text-slate-400 border-slate-300 border-b-slate-300 line-through cursor-not-allowed'
                       : isCorrectBubble
@@ -447,10 +448,10 @@ export function LueckenKanoneGame({
                         : colorClass
                   }`}
                 >
-                  <span className="w-6 h-6 rounded-full bg-white/25 text-white text-xs font-sans font-extrabold flex items-center justify-center shrink-0">
+                  <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white/25 text-white text-[11px] sm:text-xs font-sans font-extrabold flex items-center justify-center shrink-0">
                     {idx + 1}
                   </span>
-                  <span className="break-words leading-tight">{word}</span>
+                  <span>{word}</span>
                 </button>
               </div>
             );
@@ -458,7 +459,7 @@ export function LueckenKanoneGame({
         </div>
 
         {/* Cannon Base Decoration */}
-        <div className="mt-4 flex justify-center">
+        <div className="hidden sm:flex mt-4 justify-center">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-2xl bg-slate-800 text-amber-300 font-extrabold text-xs uppercase tracking-wider shadow-sm">
             <Crosshair className="w-4 h-4" />
             {t('tip.cannon', { n: currentRound.bubbles.length })}

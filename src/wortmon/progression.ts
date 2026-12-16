@@ -3,8 +3,11 @@ import type { ActiveBuddyInfo, WortMonElement } from '../types/minigame';
 import type { PackProgressData } from '../utils/storage';
 import { savePackProgress } from '../utils/storage';
 import {
+  ELEMENT_ORDER,
+  EVO_XP_STAGE_2,
+  EVO_XP_STAGE_3,
   WORTMON_BADGES,
-  WORTMON_CREATURES,
+  WORTMON_LINES,
   getCreatureById,
   getEggByElement,
   toActiveBuddyInfo,
@@ -30,6 +33,7 @@ export interface EggStatus {
   egg: WortMonEgg;
   currentCount: number;
   hatchedCount: number;
+  totalCount: number;
   nextThreshold: number | null;
   nextCreature: WortMonCreature | null;
   progressPct: number;
@@ -52,14 +56,6 @@ export interface TrainerLevelInfo {
   titleDe: string;
 }
 
-const VOCAB_MINIGAME_MODES = new Set([
-  'flashcards',
-  'article-swipe',
-  'matching-board',
-  'cloze-builder',
-  'odd-one-out',
-]);
-
 const DISTINCT_GAME_MODES = new Set([
   'flashcards',
   'article-swipe',
@@ -75,33 +71,6 @@ const DISTINCT_GAME_MODES = new Set([
   'math-drill',
   'smart-drill',
 ]);
-
-function getSkillAccuracyPct(
-  progress: PackProgressData,
-  skillId: string,
-  minAttempts = 1
-): { pct: number; attempts: number } {
-  // Match exact skillId or suffix after ':' / '.' so both 'vocab:article' and 'de.vocab.article' work
-  const normalizedTarget = skillId.toLowerCase();
-  let attempts = 0;
-  let correct = 0;
-
-  for (const [id, rec] of Object.entries(progress.skills)) {
-    const norm = id.toLowerCase();
-    if (
-      norm === normalizedTarget ||
-      norm.endsWith(normalizedTarget) ||
-      normalizedTarget.endsWith(norm)
-    ) {
-      attempts += rec.attempts;
-      correct += rec.correct;
-    }
-  }
-
-  if (attempts === 0) return { pct: 0, attempts: 0 };
-  const rawPct = Math.round((correct / attempts) * 100);
-  return { pct: attempts >= minAttempts ? rawPct : Math.min(rawPct, 99), attempts };
-}
 
 function getOverallVocabMasteryPct(pack: PracticePack, progress: PackProgressData): number {
   const words = pack.vocabulary.length > 0 ? pack.vocabulary : [];
@@ -132,7 +101,10 @@ function getInTestVocabMasteryPct(pack: PracticePack, progress: PackProgressData
   return Math.round((sum / inTest.length) * 100);
 }
 
-function getGrammarAveragePct(pack: PracticePack, progress: PackProgressData): { pct: number; attemptedSkills: number } {
+function getGrammarAveragePct(
+  pack: PracticePack,
+  progress: PackProgressData
+): { pct: number; attemptedSkills: number } {
   const packGrammarSkills = pack.tagIndex.skills
     .map((s) => s.id)
     .filter((id) => id.toLowerCase().includes('grammar'));
@@ -166,39 +138,17 @@ function getBestExamScorePct(progress: PackProgressData): number {
   return Math.max(...examSessions.map((s) => s.scorePct));
 }
 
-function getUniqueWordsSeenCount(progress: PackProgressData): number {
-  let count = 0;
-  for (const rec of Object.values(progress.vocab)) {
-    if (rec.seen > 0) count += 1;
-  }
-  return count;
-}
-
-function getRequiredUniqueWords(
-  creature: WortMonCreature,
-  pack: PracticePack
-): number {
-  if (creature.stage === 1 || creature.element === 'gram') return 0;
-  const packWordCount = Math.max(pack.vocabulary.length, 10);
-  if (creature.stage === 2) {
-    return Math.min(20, Math.max(8, Math.floor(packWordCount * 0.55)));
-  }
-  return Math.min(45, Math.max(12, Math.floor(packWordCount * 0.75)));
-}
-
-function getTotalGrammarAttempts(progress: PackProgressData): number {
-  let attempts = 0;
-  for (const [id, rec] of Object.entries(progress.skills)) {
-    if (id.toLowerCase().includes('grammar')) {
-      attempts += rec.attempts;
-    }
-  }
-  return attempts;
+export function getLineEvoXp(lineId: string, progress: PackProgressData): number {
+  const unlockedSet = new Set(progress.wortmon.unlockedCreatures);
+  const stored = progress.wortmon.lineXp?.[lineId] ?? 0;
+  if (unlockedSet.has(`${lineId}3`)) return Math.max(stored, EVO_XP_STAGE_3);
+  if (unlockedSet.has(`${lineId}2`)) return Math.max(stored, EVO_XP_STAGE_2);
+  return stored;
 }
 
 export function getCreatureProgress(
   creature: WortMonCreature,
-  pack: PracticePack,
+  _pack: PracticePack,
   progress: PackProgressData
 ): CreatureRuleProgress {
   const unlockedSet = new Set(progress.wortmon.unlockedCreatures);
@@ -207,183 +157,34 @@ export function getCreatureProgress(
 
   const rule = creature.rule;
   switch (rule.kind) {
-    case 'egg': {
-      const count = progress.wortmon.eggProgress[rule.element] ?? 0;
-      const currentPct = Math.min(100, Math.round((count / rule.threshold) * 100));
+    case 'random_egg': {
+      const status = getEggStatus(rule.element, progress);
       return {
         unlocked,
         prerequisiteMet,
-        currentPct: unlocked ? 100 : currentPct,
-        progressText: `${Math.min(count, rule.threshold)} / ${rule.threshold} Antworten`,
+        currentPct: unlocked ? 100 : status.progressPct,
+        progressText: unlocked
+          ? 'Geschlüpft!'
+          : status.nextThreshold !== null
+            ? `Nächstes Ei: ${status.currentCount} / ${status.nextThreshold} Antworten (${status.hatchedCount}/${status.totalCount})`
+            : `${status.hatchedCount}/${status.totalCount} geschlüpft`,
       };
     }
 
-    case 'skill_mastery': {
-      const minAttempts = rule.minAttempts ?? 3;
-      const { pct, attempts } = getSkillAccuracyPct(progress, rule.skillId, minAttempts);
-      const met = attempts >= minAttempts && pct >= rule.minPct;
-      const currentPct = unlocked || met ? 100 : Math.min(99, Math.round((pct / rule.minPct) * 100));
-      return {
-        unlocked,
-        prerequisiteMet,
-        currentPct,
-        progressText:
-          attempts < minAttempts
-            ? `${attempts} / ${minAttempts} Aufgaben geübt (${pct} %)`
-            : `${pct} % / ${rule.minPct} % Beherrschung`,
-      };
-    }
-
-    case 'skill_any_mastery': {
-      const minAttempts = rule.minAttempts ?? 3;
-      let bestPct = 0;
-      let bestAttempts = 0;
-      let met = false;
-      for (const sid of rule.skillIds) {
-        const res = getSkillAccuracyPct(progress, sid, minAttempts);
-        if (res.attempts >= minAttempts && res.pct >= rule.minPct) {
-          met = true;
-        }
-        if (res.pct > bestPct || (res.pct === bestPct && res.attempts > bestAttempts)) {
-          bestPct = res.pct;
-          bestAttempts = res.attempts;
-        }
-      }
-      const currentPct = unlocked || met ? 100 : Math.min(99, Math.round((bestPct / rule.minPct) * 100));
-      return {
-        unlocked,
-        prerequisiteMet,
-        currentPct,
-        progressText:
-          bestAttempts < minAttempts
-            ? `${bestAttempts} / ${minAttempts} Aufgaben geübt (${bestPct} %)`
-            : `${bestPct} % / ${rule.minPct} % Beherrschung`,
-      };
-    }
-
-    case 'overall_vocab_mastery': {
-      const pct = getOverallVocabMasteryPct(pack, progress);
-      const currentPct = unlocked ? 100 : Math.min(100, Math.round((pct / rule.minPct) * 100));
-      return {
-        unlocked,
-        prerequisiteMet,
-        currentPct,
-        progressText: `${pct} % / ${rule.minPct} % Wortschatz`,
-      };
-    }
-
-    case 'grammar_avg_mastery': {
-      const { pct, attemptedSkills } = getGrammarAveragePct(pack, progress);
-      const met = attemptedSkills > 0 && pct >= rule.minPct;
-      const currentPct = unlocked || met ? 100 : Math.min(99, Math.round((pct / rule.minPct) * 100));
-      return {
-        unlocked,
-        prerequisiteMet,
-        currentPct,
-        progressText: `${pct} % / ${rule.minPct} % Grammatik-Ø`,
-      };
-    }
-
-    case 'vocab_minigames_count': {
-      const qualifying = progress.sessions.filter(
-        (s) => VOCAB_MINIGAME_MODES.has(s.mode) && s.scorePct >= rule.minScorePct
-      ).length;
+    case 'line_xp': {
+      const xp = getLineEvoXp(rule.lineId, progress);
       const currentPct = unlocked
         ? 100
-        : Math.min(100, Math.round((qualifying / rule.minCount) * 100));
+        : Math.min(100, Math.round((xp / rule.requiredXp) * 100));
       return {
         unlocked,
         prerequisiteMet,
         currentPct,
-        progressText: `${Math.min(qualifying, rule.minCount)} / ${rule.minCount} Spiele (≥ ${rule.minScorePct} %)`,
+        progressText: unlocked
+          ? 'Entwickelt!'
+          : `${Math.min(xp, rule.requiredXp)} / ${rule.requiredXp} Evo-XP`,
       };
     }
-
-    case 'combo_streak': {
-      const best = progress.wortmon.comboBest ?? 0;
-      const currentPct = unlocked
-        ? 100
-        : Math.min(100, Math.round((best / rule.minCombo) * 100));
-      return {
-        unlocked,
-        prerequisiteMet,
-        currentPct,
-        progressText: `Beste Combo: ${Math.min(best, rule.minCombo)} / ${rule.minCombo}`,
-      };
-    }
-
-    case 'studio_complete': {
-      const done = progress.sessions.some((s) => rule.modes.includes(s.mode));
-      return {
-        unlocked,
-        prerequisiteMet,
-        currentPct: unlocked || done ? 100 : 0,
-        progressText: done ? 'Abgeschlossen!' : '0 / 1 Studio-Übung abgeschlossen',
-      };
-    }
-
-    case 'exam_score': {
-      const best = getBestExamScorePct(progress);
-      const currentPct = unlocked
-        ? 100
-        : Math.min(100, Math.round((best / rule.minScorePct) * 100));
-      return {
-        unlocked,
-        prerequisiteMet,
-        currentPct,
-        progressText: `Beste Prüfung: ${best} % / ${rule.minScorePct} %`,
-      };
-    }
-  }
-}
-
-function isRuleSatisfied(
-  creature: WortMonCreature,
-  pack: PracticePack,
-  progress: PackProgressData
-): boolean {
-  // Require real breadth of vocabulary practiced before Stage 2 / Stage 3 vocab evolutions
-  const requiredWords = getRequiredUniqueWords(creature, pack);
-  if (requiredWords > 0 && getUniqueWordsSeenCount(progress) < requiredWords) {
-    return false;
-  }
-
-  const rule = creature.rule;
-  switch (rule.kind) {
-    case 'egg':
-      return (progress.wortmon.eggProgress[rule.element] ?? 0) >= rule.threshold;
-    case 'skill_mastery': {
-      const minAttempts = rule.minAttempts ?? 18;
-      const { pct, attempts } = getSkillAccuracyPct(progress, rule.skillId, minAttempts);
-      return attempts >= minAttempts && pct >= rule.minPct;
-    }
-    case 'skill_any_mastery': {
-      const minAttempts = rule.minAttempts ?? 18;
-      return rule.skillIds.some((sid) => {
-        const { pct, attempts } = getSkillAccuracyPct(progress, sid, minAttempts);
-        return attempts >= minAttempts && pct >= rule.minPct;
-      });
-    }
-    case 'overall_vocab_mastery':
-      return getOverallVocabMasteryPct(pack, progress) >= rule.minPct;
-    case 'grammar_avg_mastery': {
-      const minGrammarAttempts = creature.stage === 2 ? 15 : 35;
-      if (getTotalGrammarAttempts(progress) < minGrammarAttempts) return false;
-      const { pct, attemptedSkills } = getGrammarAveragePct(pack, progress);
-      return attemptedSkills > 0 && pct >= rule.minPct;
-    }
-    case 'vocab_minigames_count': {
-      const count = progress.sessions.filter(
-        (s) => VOCAB_MINIGAME_MODES.has(s.mode) && s.scorePct >= rule.minScorePct
-      ).length;
-      return count >= rule.minCount;
-    }
-    case 'combo_streak':
-      return (progress.wortmon.comboBest ?? 0) >= rule.minCombo;
-    case 'studio_complete':
-      return progress.sessions.some((s) => rule.modes.includes(s.mode));
-    case 'exam_score':
-      return getBestExamScorePct(progress) >= rule.minScorePct;
   }
 }
 
@@ -427,7 +228,7 @@ export function formatUnlockRule(
   if (lang === 'de') return creature.unlockRuleText;
   const rule = creature.rule;
   switch (rule.kind) {
-    case 'egg': {
+    case 'random_egg': {
       const eggName =
         rule.element === 'der'
           ? 'huevo azul (der)'
@@ -436,24 +237,10 @@ export function formatUnlockRule(
             : rule.element === 'das'
               ? 'huevo verde (das)'
               : 'huevo dorado (gramática)';
-      return `Incubar ${eggName} (${rule.threshold} aciertos)`;
+      return `Nace al azar de un ${eggName}`;
     }
-    case 'skill_mastery':
-      return `${rule.minPct}% de acierto en ${rule.minAttempts ?? 18}+ ejercicios`;
-    case 'skill_any_mastery':
-      return `${rule.minPct}% de acierto en ${rule.minAttempts ?? 18}+ ejercicios de gramática`;
-    case 'overall_vocab_mastery':
-      return `${rule.minPct}% de dominio del vocabulario`;
-    case 'grammar_avg_mastery':
-      return `${rule.minPct}% de promedio en gramática`;
-    case 'vocab_minigames_count':
-      return `${rule.minCount} minijuegos con ≥ ${rule.minScorePct}%`;
-    case 'combo_streak':
-      return `Racha de ${rule.minCombo} aciertos seguidos`;
-    case 'studio_complete':
-      return 'Completar 1 práctica de escritura u oral';
-    case 'exam_score':
-      return `Conseguir ≥ ${rule.minScorePct}% en el modo examen`;
+    case 'line_xp':
+      return `Alcanzar ${rule.requiredXp} XP de evolución con este WortMon`;
   }
 }
 
@@ -464,31 +251,54 @@ export function evaluateWortMonProgression(
   const unlockedSet = new Set(progress.wortmon.unlockedCreatures);
   const newlyHatched: WortMonCreature[] = [];
   const newlyEvolved: EvolutionEvent[] = [];
-  // Cap each creature line to at most 1 stage jump per evaluation so a newly
-  // hatched Stage 1 WortMon never skips straight to Stage 2 & 3 on the first game.
   const advancedLineIds = new Set<string>();
 
-  // Iterate by stage (1 -> 2 -> 3) so sequential evolutions unlock cleanly
-  for (const stage of [1, 2, 3] as const) {
-    const candidates = WORTMON_CREATURES.filter((c) => c.stage === stage);
-    for (const creature of candidates) {
-      if (unlockedSet.has(creature.id)) continue;
-      if (advancedLineIds.has(creature.lineId)) continue;
-      if (creature.evolvesFromId && !unlockedSet.has(creature.evolvesFromId)) continue;
+  // 1. Random Egg Hatching per element based on egg thresholds
+  for (const element of ELEMENT_ORDER) {
+    const egg = getEggByElement(element);
+    const count = progress.wortmon.eggProgress[element] ?? 0;
 
-      if (isRuleSatisfied(creature, pack, progress)) {
-        unlockedSet.add(creature.id);
-        advancedLineIds.add(creature.lineId);
-        if (stage === 1) {
-          newlyHatched.push(creature);
-        } else {
-          const prev = getCreatureById(creature.evolvesFromId);
-          if (prev) {
-            newlyEvolved.push({ from: prev, to: creature });
-          } else {
-            newlyHatched.push(creature);
-          }
-        }
+    const stage1Ids = egg.hatchCreatureIds;
+    let hatchedCount = stage1Ids.filter((id) => unlockedSet.has(id)).length;
+
+    while (
+      hatchedCount < egg.thresholds.length &&
+      count >= egg.thresholds[hatchedCount]
+    ) {
+      const unhatchedPool = stage1Ids.filter((id) => !unlockedSet.has(id));
+      if (unhatchedPool.length === 0) break;
+
+      const randomIdx = Math.floor(Math.random() * unhatchedPool.length);
+      const chosenId = unhatchedPool[randomIdx];
+      const chosen = getCreatureById(chosenId);
+      if (!chosen) break;
+
+      unlockedSet.add(chosen.id);
+      advancedLineIds.add(chosen.lineId);
+      newlyHatched.push(chosen);
+      hatchedCount += 1;
+    }
+  }
+
+  // 2. Per-WortMon Evolutions (Stage 1 -> 2 at EVO_XP_STAGE_2, Stage 2 -> 3 at EVO_XP_STAGE_3)
+  for (const line of WORTMON_LINES) {
+    if (advancedLineIds.has(line.lineId)) continue;
+    const [stage1, stage2, stage3] = line.stages;
+    if (!unlockedSet.has(stage1.id)) continue;
+
+    const xp = getLineEvoXp(line.lineId, progress);
+
+    if (!unlockedSet.has(stage2.id)) {
+      if (xp >= EVO_XP_STAGE_2) {
+        unlockedSet.add(stage2.id);
+        advancedLineIds.add(line.lineId);
+        newlyEvolved.push({ from: stage1, to: stage2 });
+      }
+    } else if (!unlockedSet.has(stage3.id)) {
+      if (xp >= EVO_XP_STAGE_3) {
+        unlockedSet.add(stage3.id);
+        advancedLineIds.add(line.lineId);
+        newlyEvolved.push({ from: stage2, to: stage3 });
       }
     }
   }
@@ -603,22 +413,16 @@ export function getEggStatus(
   const egg = getEggByElement(element);
   const currentCount = progress.wortmon.eggProgress[element] ?? 0;
   const unlockedSet = new Set(progress.wortmon.unlockedCreatures);
+  const totalCount = egg.hatchCreatureIds.length;
 
-  let hatchedCount = 0;
-  let nextIndex = -1;
-  for (let i = 0; i < egg.hatchCreatureIds.length; i++) {
-    if (unlockedSet.has(egg.hatchCreatureIds[i])) {
-      hatchedCount += 1;
-    } else if (nextIndex === -1) {
-      nextIndex = i;
-    }
-  }
+  const hatchedCount = egg.hatchCreatureIds.filter((id) => unlockedSet.has(id)).length;
 
-  if (nextIndex === -1) {
+  if (hatchedCount >= egg.thresholds.length || hatchedCount >= totalCount) {
     return {
       egg,
       currentCount,
       hatchedCount,
+      totalCount,
       nextThreshold: null,
       nextCreature: null,
       progressPct: 100,
@@ -626,8 +430,8 @@ export function getEggStatus(
     };
   }
 
-  const nextThreshold = egg.thresholds[nextIndex];
-  const prevThreshold = nextIndex === 0 ? 0 : egg.thresholds[nextIndex - 1];
+  const nextThreshold = egg.thresholds[hatchedCount];
+  const prevThreshold = hatchedCount === 0 ? 0 : egg.thresholds[hatchedCount - 1];
   const span = Math.max(1, nextThreshold - prevThreshold);
   const intoSpan = Math.max(0, currentCount - prevThreshold);
   const progressPct = Math.min(100, Math.round((intoSpan / span) * 100));
@@ -636,8 +440,9 @@ export function getEggStatus(
     egg,
     currentCount,
     hatchedCount,
+    totalCount,
     nextThreshold,
-    nextCreature: getCreatureById(egg.hatchCreatureIds[nextIndex]) ?? null,
+    nextCreature: null, // Random hatch!
     progressPct,
     allHatched: false,
   };

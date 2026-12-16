@@ -16,6 +16,7 @@ import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
   EmptyDataFallback,
+  fitWordClass,
   GameHeader,
   GameSummaryCard,
   SpeakButton,
@@ -610,7 +611,7 @@ export function WortImpostorGame({
 
       {/* MODE B: 4×4 CONNECTIONS */}
       {subMode === 'connections' && hasConnections && (
-        <div className="bg-white rounded-3xl border-2 border-slate-200 shadow-md p-4 sm:p-6">
+        <div className="bg-white rounded-3xl border-2 border-slate-200 shadow-md p-3 sm:p-6">
           {/* Solved Group Banners */}
           {solvedCategories.length > 0 && (
             <div className="space-y-2 mb-3">
@@ -648,7 +649,7 @@ export function WortImpostorGame({
           {/* Remaining 4x4 Grid */}
           {connTiles.length > 0 && (
             <div
-              className={`grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4 ${
+              className={`grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 mb-3 sm:mb-4 ${
                 connShake ? 'animate-wiggle' : ''
               }`}
             >
@@ -659,7 +660,7 @@ export function WortImpostorGame({
                     key={tile.id}
                     type="button"
                     onClick={() => toggleConnTile(tile.id)}
-                    className={`arcade-btn min-h-[4.5rem] px-2.5 py-3 rounded-2xl border-2 border-b-4 font-display text-xs sm:text-sm font-bold leading-snug break-words cursor-pointer transition-all ${
+                    className={`arcade-btn min-h-[3.1rem] sm:min-h-[4.5rem] px-1.5 sm:px-2.5 py-2 sm:py-3 rounded-2xl border-2 border-b-4 font-display font-bold cursor-pointer transition-all ${fitWordClass(tile.label, 'sm')} ${
                       isSel
                         ? 'bg-slate-800 text-white border-slate-900 border-b-black scale-[1.02]'
                         : 'bg-slate-50 hover:bg-sky-50 text-slate-800 border-slate-200 border-b-slate-300'

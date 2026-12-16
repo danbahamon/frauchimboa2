@@ -8,6 +8,7 @@ import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
   EmptyDataFallback,
+  fitWordClass,
   GameHeader,
   GameSummaryCard,
   getArticleTheme,
@@ -404,7 +405,7 @@ export function ArtikelFallGame({
       {/* Playfield */}
       <div className="relative bg-white rounded-3xl border-2 border-slate-200 shadow-md overflow-hidden select-none">
         {/* 3 Lanes Grid */}
-        <div className="relative grid grid-cols-3 h-[340px] sm:h-[380px]">
+        <div className="relative grid grid-cols-3 h-[285px] sm:h-[380px]">
           {LANES.map((laneInfo, idx) => {
             const theme = getArticleTheme(laneInfo.article);
             const isSelected = lane === idx;
@@ -452,7 +453,7 @@ export function ArtikelFallGame({
               }}
             >
               <div
-                className={`mx-auto max-w-[190px] rounded-2xl border-2 border-b-4 px-2.5 py-2.5 sm:py-3 text-center shadow-md ${
+                className={`mx-auto max-w-[190px] rounded-2xl border-2 border-b-4 px-1.5 sm:px-2.5 py-2 sm:py-3 text-center shadow-md ${
                   feedback
                     ? feedback.ok
                       ? 'bg-emerald-500 border-emerald-600 text-white scale-105 transition-transform'
@@ -460,11 +461,11 @@ export function ArtikelFallGame({
                     : 'bg-white border-slate-300 border-b-slate-400 text-slate-900'
                 }`}
               >
-                <div className="font-display text-base sm:text-xl font-bold leading-tight break-words">
+                <div className={`font-display font-bold ${fitWordClass(currentItem.noun, 'sm')}`}>
                   {currentItem.noun}
                 </div>
                 <div
-                  className={`text-xs font-bold mt-0.5 truncate ${
+                  className={`text-[11px] sm:text-xs font-bold mt-0.5 truncate ${
                     feedback ? 'text-white/90' : 'text-slate-500'
                   }`}
                 >

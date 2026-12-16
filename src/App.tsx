@@ -493,8 +493,12 @@ export default function App() {
       {/* Global Confetti for Egg Hatches, Evolutions & Badges */}
       <ConfettiBurst active={(!isPlayingRound && celebrationQueue.length > 0) || badgeToastQueue.length > 0} />
 
-      {/* Cozy Arcade Top Header */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 border-slate-200/80 print:hidden">
+      {/* Cozy Arcade Top Header (hidden on mobile during active games/tests to maximize playfield height) */}
+      <header
+        className={`sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 border-slate-200/80 print:hidden ${
+          activeActivity ? 'hidden sm:block' : ''
+        }`}
+      >
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {selectedPack && (
@@ -689,7 +693,13 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+      <main
+        className={`flex-1 max-w-5xl w-full mx-auto ${
+          activeActivity
+            ? 'px-2.5 py-2 sm:px-4 sm:py-6'
+            : 'px-4 py-6 sm:py-8'
+        }`}
+      >
         {!selectedPack ? (
           <PackLibraryView
             key={importVersion}

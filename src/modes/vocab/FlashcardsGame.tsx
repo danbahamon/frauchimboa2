@@ -17,6 +17,7 @@ import { loadPackProgress } from '../../utils/storage';
 import { speakGerman } from '../../utils/tts';
 import {
   EmptyDataFallback,
+  fitWordClass,
   GameHeader,
   GameSummaryCard,
   getArticleTheme,
@@ -399,7 +400,7 @@ export function FlashcardsGame({
             }}
           >
             <div
-              className="relative w-full min-h-[290px] sm:min-h-[320px] transition-transform duration-500"
+              className="relative w-full min-h-[225px] sm:min-h-[320px] transition-transform duration-500"
               style={{
                 transformStyle: 'preserve-3d',
                 transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
@@ -407,7 +408,7 @@ export function FlashcardsGame({
             >
               {/* FRONT FACE (German) */}
               <div
-                className={`absolute inset-0 rounded-3xl border-2 border-b-4 bg-white shadow-md p-6 flex flex-col justify-between ${artTheme.border} ${artTheme.borderBottom}`}
+                className={`absolute inset-0 rounded-3xl border-2 border-b-4 bg-white shadow-md p-4 sm:p-6 flex flex-col justify-between ${artTheme.border} ${artTheme.borderBottom}`}
                 style={{ backfaceVisibility: 'hidden' }}
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -437,7 +438,7 @@ export function FlashcardsGame({
                       {currentCard.article}
                     </span>
                   )}
-                  <div className="font-display text-3xl sm:text-4xl font-bold text-slate-900 break-words">
+                  <div className={`font-display font-bold text-slate-900 ${fitWordClass(currentCard.deFull, 'lg')}`}>
                     {currentCard.deFull}
                   </div>
                 </div>
@@ -450,7 +451,7 @@ export function FlashcardsGame({
 
               {/* BACK FACE (Spanish + Plural) */}
               <div
-                className="absolute inset-0 rounded-3xl border-2 border-b-4 border-amber-300 border-b-amber-500 bg-gradient-to-b from-amber-50 to-white shadow-md p-6 flex flex-col justify-between"
+                className="absolute inset-0 rounded-3xl border-2 border-b-4 border-amber-300 border-b-amber-500 bg-gradient-to-b from-amber-50 to-white shadow-md p-4 sm:p-6 flex flex-col justify-between"
                 style={{
                   backfaceVisibility: 'hidden',
                   transform: 'rotateY(180deg)',
@@ -463,11 +464,11 @@ export function FlashcardsGame({
                   <SpeakButton text={currentCard.deFull} size="sm" label="DE" />
                 </div>
 
-                <div className="text-center my-auto py-4">
-                  <div className="text-sm font-bold text-slate-400 mb-1">
+                <div className="text-center my-auto py-3 sm:py-4">
+                  <div className="text-xs sm:text-sm font-bold text-slate-400 mb-1">
                     {currentCard.deFull}
                   </div>
-                  <div className="font-display text-3xl sm:text-4xl font-bold text-slate-900 break-words">
+                  <div className={`font-display font-bold text-slate-900 ${fitWordClass(currentCard.es, 'lg')}`}>
                     {currentCard.es}
                   </div>
                   {currentCard.plural && currentCard.plural !== '-' && (

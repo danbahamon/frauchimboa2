@@ -8,6 +8,7 @@ import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
   EmptyDataFallback,
+  fitWordClass,
   GameHeader,
   GameSummaryCard,
   getArticleTheme,
@@ -320,16 +321,16 @@ export function PluralSchmiedeGame({
           />
         </div>
 
-        <div className="p-5 sm:p-7 bg-gradient-to-b from-amber-50/70 to-white text-center relative">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-amber-200 text-amber-700 text-xs font-extrabold uppercase tracking-wide mb-4">
+        <div className="p-3.5 sm:p-7 bg-gradient-to-b from-amber-50/70 to-white text-center relative">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white border border-amber-200 text-amber-700 text-[11px] sm:text-xs font-extrabold uppercase tracking-wide mb-2.5 sm:mb-4">
             <Flame className="w-3.5 h-3.5 text-orange-500" />
-            Schmiede-Amboss · Singular → Plural
+            Singular → Plural
           </div>
 
           {/* Ingot on Conveyor Belt */}
           <div
             key={currentItem.id}
-            className={`animate-pop-in mx-auto max-w-md rounded-2xl border-2 border-b-4 p-5 bg-white shadow-sm ${
+            className={`animate-pop-in mx-auto max-w-md rounded-2xl border-2 border-b-4 p-3.5 sm:p-5 bg-white shadow-sm ${
               isHit
                 ? 'border-emerald-400 border-b-emerald-500 bg-emerald-50/40'
                 : isMiss
@@ -339,39 +340,39 @@ export function PluralSchmiedeGame({
           >
             <div className="flex items-center justify-center gap-2 mb-1">
               <span
-                className={`px-2.5 py-0.5 rounded-lg text-xs font-extrabold border ${artTheme.badge}`}
+                className={`px-2 py-0.5 rounded-lg text-xs font-extrabold border shrink-0 ${artTheme.badge}`}
               >
                 {currentItem.article}
               </span>
-              <span className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+              <span className={`font-display font-bold text-slate-900 ${fitWordClass(currentItem.noun, 'lg')}`}>
                 {currentItem.noun}
               </span>
               <SpeakButton text={`${currentItem.article} ${currentItem.noun}`} size="sm" />
             </div>
-            <p className="text-sm font-semibold text-slate-500">{currentItem.es}</p>
+            <p className="text-xs sm:text-sm font-semibold text-slate-500">{currentItem.es}</p>
 
             {/* Forged Result Preview */}
-            <div className="mt-4 pt-3 border-t-2 border-dashed border-slate-200 flex items-center justify-center gap-2">
-              <span className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 border border-rose-200 text-xs font-extrabold">
+            <div className="mt-2.5 pt-2.5 sm:mt-4 sm:pt-3 border-t-2 border-dashed border-slate-200 flex items-center justify-center gap-2">
+              <span className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 border border-rose-200 text-xs font-extrabold shrink-0">
                 die (Pl.)
               </span>
               <span
-                className={`font-display text-xl sm:text-2xl font-bold ${
+                className={`font-display font-bold ${
                   selected
                     ? isHit
                       ? 'text-emerald-600'
                       : 'text-rose-600'
                     : 'text-slate-300'
-                }`}
+                } ${fitWordClass(selected ? currentItem.correctPlural : '???', 'md')}`}
               >
                 {selected ? currentItem.correctPlural : '???'}
               </span>
-              {isHit && <Sparkles className="w-5 h-5 text-amber-500" />}
+              {isHit && <Sparkles className="w-5 h-5 text-amber-500 shrink-0" />}
             </div>
           </div>
 
           {/* Conveyor Belt Track */}
-          <div className="mt-5 mx-auto max-w-lg h-4 rounded-full bg-slate-800 border-2 border-slate-700 flex items-center justify-around px-2 overflow-hidden">
+          <div className="hidden sm:flex mt-5 mx-auto max-w-lg h-4 rounded-full bg-slate-800 border-2 border-slate-700 items-center justify-around px-2 overflow-hidden">
             {Array.from({ length: 9 }).map((_, i) => (
               <span
                 key={i}
@@ -383,7 +384,7 @@ export function PluralSchmiedeGame({
       </div>
 
       {/* 4 Forge Hammer Options */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {currentItem.options.map((opt, idx) => {
           const isThisSelected = selected === opt;
           const isThisCorrect = opt === currentItem.correctPlural;
@@ -409,11 +410,11 @@ export function PluralSchmiedeGame({
               type="button"
               disabled={!!selected}
               onClick={() => handleChoose(opt)}
-              className={`arcade-btn flex items-center justify-between gap-3 px-4 py-4 rounded-2xl border-2 border-b-4 text-left cursor-pointer disabled:cursor-default ${btnStyle}`}
+              className={`arcade-btn flex items-center justify-between gap-2 sm:gap-3 px-2.5 py-3 sm:px-4 sm:py-4 rounded-2xl border-2 border-b-4 text-left cursor-pointer disabled:cursor-default ${btnStyle}`}
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <span
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 ${
+                  className={`w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl flex items-center justify-center font-extrabold text-xs sm:text-sm shrink-0 ${
                     selected && (isThisCorrect || isThisSelected)
                       ? 'bg-white/25 text-white'
                       : 'bg-amber-100 text-amber-800'
@@ -423,7 +424,7 @@ export function PluralSchmiedeGame({
                 </span>
                 <div className="min-w-0">
                   <span
-                    className={`text-xs font-extrabold uppercase mr-1.5 ${
+                    className={`text-[10px] sm:text-xs font-extrabold uppercase mr-1 ${
                       selected && (isThisCorrect || isThisSelected)
                         ? 'text-white/90'
                         : 'text-rose-500'
@@ -431,7 +432,7 @@ export function PluralSchmiedeGame({
                   >
                     die
                   </span>
-                  <span className="font-display text-lg sm:text-xl font-bold break-words">
+                  <span className={`font-display font-bold ${fitWordClass(opt, 'md')}`}>
                     {opt}
                   </span>
                 </div>

@@ -175,7 +175,7 @@ export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalPr
 
               <div className="mt-4 flex items-center gap-2">
                 <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs font-extrabold text-white">
-                  #{String(creature.dexNumber).padStart(2, '0')}
+                  #{String(creature.lineDexNumber).padStart(2, '0')}
                 </span>
                 <span
                   className={`rounded-full px-3 py-0.5 text-xs font-extrabold ${theme.badgeBg} ${theme.badgeText}`}
