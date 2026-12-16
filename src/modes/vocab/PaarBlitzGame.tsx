@@ -65,10 +65,7 @@ function buildPairPool(pack: MinigameProps['pack']): MatchPair[] {
     }
   }
 
-  const vocabOrdered = [
-    ...shuffleArray(pack.vocabulary.filter((v) => v.inTest)),
-    ...shuffleArray(pack.vocabulary.filter((v) => !v.inTest)),
-  ];
+  const vocabOrdered = shuffleArray(pack.vocabulary);
 
   for (const vocab of vocabOrdered) {
     const key = vocab.deFull.trim().toLowerCase();

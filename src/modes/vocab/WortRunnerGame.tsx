@@ -78,10 +78,7 @@ function buildRunnerRounds(
   }
 
   // 2. Fill remaining from vocabulary
-  const sortedVocab = [
-    ...shuffleArray(pack.vocabulary.filter((v) => v.inTest)),
-    ...shuffleArray(pack.vocabulary.filter((v) => !v.inTest)),
-  ];
+  const sortedVocab = shuffleArray(pack.vocabulary);
 
   for (const vocab of sortedVocab) {
     if (rounds.length >= ROUND_SIZE) break;

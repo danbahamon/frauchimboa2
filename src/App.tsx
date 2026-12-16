@@ -3,9 +3,11 @@ import {
   ArrowLeft,
   Award,
   BookOpen,
+  ChevronDown,
   ClipboardCheck,
   Coins,
   Gamepad2,
+  Layers,
   Play,
   Printer,
   Sparkles,
@@ -115,9 +117,12 @@ export default function App() {
 
   const [selectedPack, setSelectedPack] = useState<PracticePack | null>(null);
   const [freeVocabCategory, setFreeVocabCategory] = useState<VocabCategoryId>('all');
+  const [packVocabCategory, setPackVocabCategory] = useState<string>('all');
+  const [showWordBankPicker, setShowWordBankPicker] = useState(false);
   const [packProgress, setPackProgress] = useState<PackProgressData | null>(null);
   const [activeTab, setActiveTab] = useState<DashboardTab>('pruefung');
   const [activeActivity, setActiveActivity] = useState<ActiveActivity | null>(null);
+  const [isPlayingRound, setIsPlayingRound] = useState(false);
 
   const [celebrationQueue, setCelebrationQueue] = useState<CelebrationEvent[]>([]);
   const [badgeToastQueue, setBadgeToastQueue] = useState<WortMonBadge[]>([]);
@@ -188,9 +193,12 @@ export default function App() {
     selectedPackRef.current = pack;
     progressRef.current = evaluated.updatedProgress;
     setSelectedPack(pack);
+    setPackVocabCategory('all');
+    setShowWordBankPicker(false);
     setPackProgress(evaluated.updatedProgress);
     setActiveTab(tab);
     setActiveActivity(null);
+    setIsPlayingRound(false);
     if (evaluated.changed) {
       enqueueProgressionEvents(evaluated);
     }
@@ -215,14 +223,23 @@ export default function App() {
     stopSpeaking();
     playTap();
     sessionComboRef.current = 0;
+    setIsPlayingRound(true);
     setActiveActivity(activity);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
   const exitActivity = useCallback(() => {
     stopSpeaking();
     sessionComboRef.current = 0;
+    setIsPlayingRound(false);
     setActiveActivity(null);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
+
+  // Always start from the top when switching views, tabs, or starting an activity
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [activeActivity, selectedPack?.id, activeTab]);
 
   const toggleTts = () => {
     const nextMuted = !isTtsMuted();
@@ -307,6 +324,8 @@ export default function App() {
 
   const handleCompleteSession = useCallback(
     (summary: CompleteSessionInput) => {
+      // Round ended (summary screen is now shown, timers stopped) — safe to reveal queued eggs/evolutions!
+      setIsPlayingRound(false);
       const pack = selectedPackRef.current;
       const current = progressRef.current;
       if (!pack || !current) return;
@@ -353,9 +372,40 @@ export default function App() {
     return computeReadinessScore(selectedPack, packProgress);
   }, [selectedPack, packProgress]);
 
+  const isFreeVocab = isFreeVocabPack(selectedPack);
+  const lang = settings.uiLang === 'de' ? 'de' : 'es';
+  const tr = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
+
+  const packVocabCategories = useMemo(() => {
+    if (!selectedPack || isFreeVocab) return [];
+    const map = new Map<string, { id: string; labelDe: string; labelEs: string; count: number }>();
+    for (const v of selectedPack.vocabulary) {
+      const prev = map.get(v.category);
+      if (prev) {
+        prev.count += 1;
+      } else {
+        const known = VOCAB_CATEGORIES.find((c) => c.id === v.category);
+        map.set(v.category, {
+          id: v.category,
+          labelDe: known?.labelDe ?? v.categoryLabelDe ?? v.category,
+          labelEs: known?.labelEs ?? v.categoryLabelDe ?? v.category,
+          count: 1,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [selectedPack, isFreeVocab]);
+
+  const effectiveVocabPack = useMemo(() => {
+    if (!selectedPack) return null;
+    if (isFreeVocab || packVocabCategory === 'all') return selectedPack;
+    const filtered = selectedPack.vocabulary.filter((v) => v.category === packVocabCategory);
+    return filtered.length > 0 ? { ...selectedPack, vocabulary: filtered } : selectedPack;
+  }, [selectedPack, isFreeVocab, packVocabCategory]);
+
   const availableVocabGames = useMemo(
-    () => (selectedPack ? VOCAB_MINIGAMES.filter((g) => g.isAvailable(selectedPack)) : []),
-    [selectedPack]
+    () => (effectiveVocabPack ? VOCAB_MINIGAMES.filter((g) => g.isAvailable(effectiveVocabPack)) : []),
+    [effectiveVocabPack]
   );
 
   const availableGrammarGames = useMemo(
@@ -363,11 +413,8 @@ export default function App() {
     [selectedPack]
   );
 
-  const currentCelebration = celebrationQueue[0] ?? null;
+  const currentCelebration = !isPlayingRound ? (celebrationQueue[0] ?? null) : null;
   const currentBadgeToast = badgeToastQueue[0] ?? null;
-  const isFreeVocab = isFreeVocabPack(selectedPack);
-  const lang = settings.uiLang === 'de' ? 'de' : 'es';
-  const tr = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
 
   const renderActiveActivity = () => {
     if (!selectedPack || !activeActivity) return null;
@@ -404,7 +451,7 @@ export default function App() {
       const GameComponent = entry.component;
       return (
         <GameComponent
-          pack={selectedPack}
+          pack={effectiveVocabPack ?? selectedPack}
           activeBuddy={activeBuddy}
           onRecordAttempt={handleRecordAttempt}
           onCompleteSession={handleCompleteSession}
@@ -430,7 +477,7 @@ export default function App() {
     <UiLangProvider lang={lang} setLang={setUiLang}>
     <div className="min-h-screen flex flex-col">
       {/* Global Confetti for Egg Hatches, Evolutions & Badges */}
-      <ConfettiBurst active={celebrationQueue.length > 0 || badgeToastQueue.length > 0} />
+      <ConfettiBurst active={(!isPlayingRound && celebrationQueue.length > 0) || badgeToastQueue.length > 0} />
 
       {/* Cozy Arcade Top Header */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 border-slate-200/80 print:hidden">
@@ -873,57 +920,158 @@ export default function App() {
             {/* TAB 2: SPIELE (WORTMON MINIGAME ARCADE) */}
             {activeTab === 'spiele' && (
               <div className="space-y-6">
-                {isFreeVocab ? (
-                  <div className="bg-white rounded-3xl border-2 border-emerald-200 p-4 sm:p-5 space-y-2.5">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-                      {tr('dash.freeVocabSwitch')}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playTap();
-                          handleChangeFreeVocabCategory('all');
-                        }}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
-                          freeVocabCategory === 'all'
-                            ? 'bg-emerald-500 text-white border-emerald-600'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'
-                        }`}
-                      >
-                        <span>{tr('lib.freeVocabAll')}</span>
-                        <span className="text-[10px] opacity-80">{ALL_FREE_A2_VOCAB.length}</span>
-                      </button>
-                      {VOCAB_CATEGORIES.map((cat) => {
-                        const active = freeVocabCategory === cat.id;
-                        return (
+                {/* Word Bank / Topic Selector Bar (for both regular packs and Free Vocab A2) */}
+                {(() => {
+                  const activeVocabCount = (effectiveVocabPack ?? selectedPack).vocabulary.length;
+                  const activeTopicLabel = isFreeVocab
+                    ? freeVocabCategory === 'all'
+                      ? tr('lib.freeVocabAll')
+                      : (() => {
+                          const cat = VOCAB_CATEGORIES.find((c) => c.id === freeVocabCategory);
+                          return cat ? (lang === 'de' ? cat.labelDe : cat.labelEs) : tr('lib.freeVocabAll');
+                        })()
+                    : packVocabCategory === 'all'
+                      ? tr('lib.freeVocabAll')
+                      : (() => {
+                          const cat = packVocabCategories.find((c) => c.id === packVocabCategory);
+                          return cat ? (lang === 'de' ? cat.labelDe : cat.labelEs) : tr('lib.freeVocabAll');
+                        })();
+
+                  const hasTopics = isFreeVocab || packVocabCategories.length > 1;
+
+                  return (
+                    <div className="bg-white rounded-3xl border-2 border-emerald-200 p-4 sm:p-5 space-y-3 shadow-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                            <Layers className="w-5 h-5" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-display font-bold text-base sm:text-lg text-slate-800 truncate">
+                              {tr('dash.wordBankBtn', { topic: activeTopicLabel })}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-emerald-700">
+                              <span>{tr('dash.wordBankActive', { n: activeVocabCount })}</span>
+                              {!isFreeVocab && (
+                                <span className="text-slate-400 font-semibold">
+                                  · {tr('dash.gamesLead')}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {hasTopics && (
                           <button
-                            key={cat.id}
                             type="button"
                             onClick={() => {
                               playTap();
-                              handleChangeFreeVocabCategory(cat.id);
+                              setShowWordBankPicker((s) => !s);
                             }}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
-                              active
-                                ? 'bg-emerald-500 text-white border-emerald-600'
-                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'
-                            }`}
+                            className="arcade-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-extrabold text-xs border-2 border-emerald-200 border-b-4 cursor-pointer shrink-0"
                           >
-                            <span>{lang === 'de' ? cat.labelDe : cat.labelEs}</span>
-                            <span className="text-[10px] opacity-80">
-                              {FREE_VOCAB_CATEGORY_COUNTS[cat.id] ?? 0}
-                            </span>
+                            <span>{tr('dash.wordBankPick')}</span>
+                            <ChevronDown
+                              className={`w-4 h-4 transition-transform ${
+                                showWordBankPicker ? 'rotate-180' : ''
+                              }`}
+                            />
                           </button>
-                        );
-                      })}
+                        )}
+                      </div>
+
+                      {hasTopics && showWordBankPicker && (
+                        <div className="flex flex-wrap gap-1.5 pt-3 border-t border-emerald-100">
+                          {isFreeVocab ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  playTap();
+                                  handleChangeFreeVocabCategory('all');
+                                }}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                                  freeVocabCategory === 'all'
+                                    ? 'bg-emerald-500 text-white border-emerald-600'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'
+                                }`}
+                              >
+                                <span>{tr('lib.freeVocabAll')}</span>
+                                <span className="text-[10px] opacity-80">
+                                  {ALL_FREE_A2_VOCAB.length}
+                                </span>
+                              </button>
+                              {VOCAB_CATEGORIES.map((cat) => {
+                                const active = freeVocabCategory === cat.id;
+                                return (
+                                  <button
+                                    key={cat.id}
+                                    type="button"
+                                    onClick={() => {
+                                      playTap();
+                                      handleChangeFreeVocabCategory(cat.id);
+                                    }}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                                      active
+                                        ? 'bg-emerald-500 text-white border-emerald-600'
+                                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'
+                                    }`}
+                                  >
+                                    <span>{lang === 'de' ? cat.labelDe : cat.labelEs}</span>
+                                    <span className="text-[10px] opacity-80">
+                                      {FREE_VOCAB_CATEGORY_COUNTS[cat.id] ?? 0}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  playTap();
+                                  setPackVocabCategory('all');
+                                }}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                                  packVocabCategory === 'all'
+                                    ? 'bg-emerald-500 text-white border-emerald-600'
+                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'
+                                }`}
+                              >
+                                <span>{tr('lib.freeVocabAll')}</span>
+                                <span className="text-[10px] opacity-80">
+                                  {selectedPack.vocabulary.length}
+                                </span>
+                              </button>
+                              {packVocabCategories.map((cat) => {
+                                const active = packVocabCategory === cat.id;
+                                return (
+                                  <button
+                                    key={cat.id}
+                                    type="button"
+                                    onClick={() => {
+                                      playTap();
+                                      setPackVocabCategory(cat.id);
+                                    }}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                                      active
+                                        ? 'bg-emerald-500 text-white border-emerald-600'
+                                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'
+                                    }`}
+                                  >
+                                    <span>{lang === 'de' ? cat.labelDe : cat.labelEs}</span>
+                                    <span className="text-[10px] opacity-80">{cat.count}</span>
+                                  </button>
+                                );
+                              })}
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ) : (
-                  <p className="rounded-2xl border-2 border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900">
-                    {tr('dash.gamesLead')}
-                  </p>
-                )}
+                  );
+                })()}
                 {/* Vocab Arcade Section */}
                 {availableVocabGames.length > 0 && (
                   <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 space-y-4">

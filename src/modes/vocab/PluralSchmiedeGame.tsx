@@ -137,9 +137,7 @@ function buildPluralDeck(pack: MinigameProps['pack']): PluralForgeItem[] {
     }
   }
 
-  const inTest = shuffleArray(list.filter((i) => i.inTest));
-  const bonus = shuffleArray(list.filter((i) => !i.inTest));
-  return [...inTest, ...bonus].slice(0, ROUND_SIZE);
+  return shuffleArray(list).slice(0, ROUND_SIZE);
 }
 
 export function PluralSchmiedeGame({

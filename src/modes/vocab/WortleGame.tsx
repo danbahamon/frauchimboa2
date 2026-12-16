@@ -59,9 +59,7 @@ function buildWortleDeck(pack: MinigameProps['pack']): WortleEntry[] {
     entries.push({ vocab, wordLower: lower, displayWord: core });
   }
 
-  const inTest = shuffleArray(entries.filter((e) => e.vocab.inTest));
-  const bonus = shuffleArray(entries.filter((e) => !e.vocab.inTest));
-  return [...inTest, ...bonus].slice(0, SESSION_WORDS);
+  return shuffleArray(entries).slice(0, SESSION_WORDS);
 }
 
 function evaluateGuess(guess: string, target: string): LetterStatus[] {

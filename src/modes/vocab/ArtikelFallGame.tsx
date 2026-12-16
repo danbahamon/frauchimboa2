@@ -34,7 +34,10 @@ const LANES: { article: ArticleChoice; keyHint: string; label: string }[] = [
 const ROUND_SIZE = 15;
 const MAX_LIVES = 3;
 
-function buildNounPool(pack: MinigameProps['pack']): FallingNounItem[] {
+function buildNounPool(
+  pack: MinigameProps['pack'],
+  recentIds: Set<string>
+): FallingNounItem[] {
   const seen = new Set<string>();
   const items: FallingNounItem[] = [];
 
@@ -77,9 +80,10 @@ function buildNounPool(pack: MinigameProps['pack']): FallingNounItem[] {
     }
   }
 
-  const inTest = shuffleArray(items.filter((i) => i.inTest));
-  const bonus = shuffleArray(items.filter((i) => !i.inTest));
-  return [...inTest, ...bonus].slice(0, ROUND_SIZE);
+  // Prioritize words not seen in recent rounds, then shuffle the full active bank
+  const fresh = shuffleArray(items.filter((i) => !recentIds.has(i.id)));
+  const recycled = shuffleArray(items.filter((i) => recentIds.has(i.id)));
+  return [...fresh, ...recycled].slice(0, ROUND_SIZE);
 }
 
 export function ArtikelFallGame({
@@ -91,7 +95,19 @@ export function ArtikelFallGame({
 }: MinigameProps) {
   const { t } = useI18n();
   const [seed, setSeed] = useState(0);
-  const deck = useMemo(() => buildNounPool(pack), [pack, seed]);
+  const recentIdsRef = useRef<Set<string>>(new Set());
+  const deck = useMemo(() => {
+    const picked = buildNounPool(pack, recentIdsRef.current);
+    // Keep memory of up to 45 recently played words before resetting cycle
+    if (recentIdsRef.current.size >= 45) {
+      recentIdsRef.current.clear();
+    }
+    for (const item of picked) {
+      recentIdsRef.current.add(item.id);
+    }
+    return picked;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pack, seed]);
 
   const [index, setIndex] = useState(0);
   const [lane, setLane] = useState<0 | 1 | 2>(1);
@@ -250,25 +266,32 @@ export function ArtikelFallGame({
   useEffect(() => {
     if (finished) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      // Prevent browser scroll on arrow keys and space even during pause/feedback
+      if (
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowLeft' ||
+        e.key === 'ArrowRight' ||
+        e.key === ' '
+      ) {
+        e.preventDefault();
+      }
       if (e.key === 'p' || e.key === 'P') {
         setPaused((p) => !p);
         return;
       }
       if (paused || feedback) return;
       if (e.key === 'ArrowLeft' || e.key === '1' || e.key.toLowerCase() === 'a') {
-        e.preventDefault();
         playTap();
         laneRef.current = 0;
         setLane(0);
         if (e.key === '1') resolveDrop(0);
       } else if (e.key === 'ArrowDown' || e.key === '2' || e.key.toLowerCase() === 's') {
-        e.preventDefault();
         playTap();
         laneRef.current = 1;
         setLane(1);
         if (e.key === '2') resolveDrop(1);
       } else if (e.key === 'ArrowRight' || e.key === '3' || e.key.toLowerCase() === 'd') {
-        e.preventDefault();
         playTap();
         laneRef.current = 2;
         setLane(2);
@@ -334,7 +357,7 @@ export function ArtikelFallGame({
   const speedLevel = Math.min(8, 1 + Math.floor(combo / 2));
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl mx-auto [overflow-anchor:none]">
       <GameHeader
         title="Artikel-Fall"
         subtitle={t('game.artikel-fall.how')}

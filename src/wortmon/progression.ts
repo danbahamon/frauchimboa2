@@ -166,6 +166,36 @@ function getBestExamScorePct(progress: PackProgressData): number {
   return Math.max(...examSessions.map((s) => s.scorePct));
 }
 
+function getUniqueWordsSeenCount(progress: PackProgressData): number {
+  let count = 0;
+  for (const rec of Object.values(progress.vocab)) {
+    if (rec.seen > 0) count += 1;
+  }
+  return count;
+}
+
+function getRequiredUniqueWords(
+  creature: WortMonCreature,
+  pack: PracticePack
+): number {
+  if (creature.stage === 1 || creature.element === 'gram') return 0;
+  const packWordCount = Math.max(pack.vocabulary.length, 10);
+  if (creature.stage === 2) {
+    return Math.min(20, Math.max(8, Math.floor(packWordCount * 0.55)));
+  }
+  return Math.min(45, Math.max(12, Math.floor(packWordCount * 0.75)));
+}
+
+function getTotalGrammarAttempts(progress: PackProgressData): number {
+  let attempts = 0;
+  for (const [id, rec] of Object.entries(progress.skills)) {
+    if (id.toLowerCase().includes('grammar')) {
+      attempts += rec.attempts;
+    }
+  }
+  return attempts;
+}
+
 export function getCreatureProgress(
   creature: WortMonCreature,
   pack: PracticePack,
@@ -312,17 +342,23 @@ function isRuleSatisfied(
   pack: PracticePack,
   progress: PackProgressData
 ): boolean {
+  // Require real breadth of vocabulary practiced before Stage 2 / Stage 3 vocab evolutions
+  const requiredWords = getRequiredUniqueWords(creature, pack);
+  if (requiredWords > 0 && getUniqueWordsSeenCount(progress) < requiredWords) {
+    return false;
+  }
+
   const rule = creature.rule;
   switch (rule.kind) {
     case 'egg':
       return (progress.wortmon.eggProgress[rule.element] ?? 0) >= rule.threshold;
     case 'skill_mastery': {
-      const minAttempts = rule.minAttempts ?? 3;
+      const minAttempts = rule.minAttempts ?? 18;
       const { pct, attempts } = getSkillAccuracyPct(progress, rule.skillId, minAttempts);
       return attempts >= minAttempts && pct >= rule.minPct;
     }
     case 'skill_any_mastery': {
-      const minAttempts = rule.minAttempts ?? 3;
+      const minAttempts = rule.minAttempts ?? 18;
       return rule.skillIds.some((sid) => {
         const { pct, attempts } = getSkillAccuracyPct(progress, sid, minAttempts);
         return attempts >= minAttempts && pct >= rule.minPct;
@@ -331,6 +367,8 @@ function isRuleSatisfied(
     case 'overall_vocab_mastery':
       return getOverallVocabMasteryPct(pack, progress) >= rule.minPct;
     case 'grammar_avg_mastery': {
+      const minGrammarAttempts = creature.stage === 2 ? 15 : 35;
+      if (getTotalGrammarAttempts(progress) < minGrammarAttempts) return false;
       const { pct, attemptedSkills } = getGrammarAveragePct(pack, progress);
       return attemptedSkills > 0 && pct >= rule.minPct;
     }
