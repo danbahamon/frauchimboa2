@@ -347,6 +347,8 @@ export function LueckenKanoneGame({
         subtitle={t('game.luecken-kanone.how')}
         combo={combo}
         onBack={onBack}
+        currentStep={index}
+        totalSteps={rounds.length}
         rightSlot={
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-sky-50 text-sky-800 font-bold text-xs border border-sky-200">
             <Crosshair className="w-3.5 h-3.5" />

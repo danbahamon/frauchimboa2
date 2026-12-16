@@ -46,12 +46,38 @@
   }
 }
 
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
 .animate-pop-in {
   animation: pop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-wiggle {
   animation: wiggle 0.35s ease-in-out both;
+}
+
+.animate-float-slow {
+  animation: float-slow 3.4s ease-in-out infinite;
+}
+
+.animate-float-gentle {
+  animation: float-gentle 4.2s ease-in-out infinite;
 }
 
 .arcade-btn {

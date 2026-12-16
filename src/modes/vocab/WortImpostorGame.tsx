@@ -453,6 +453,9 @@ export function WortImpostorGame({
         }
         combo={combo}
         onBack={onBack}
+        currentStep={subMode === 'impostor' ? impIdx : undefined}
+        totalSteps={subMode === 'impostor' ? impostorRounds.length : undefined}
+        progressGradient="from-rose-400 to-pink-500"
         rightSlot={
           subMode === 'impostor' ? (
             <span className="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-800 font-bold text-xs border border-rose-200">

@@ -153,7 +153,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     evolvesFromId: 'der-a1',
     evolvesToId: 'der-a3',
     guardedSkills: ['vocab:article'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:article', minPct: 55, minAttempts: 3 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:article', minPct: 55, minAttempts: 18 },
   },
   {
     id: 'der-a3',
@@ -168,7 +168,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     unlockRuleText: '85 % Beherrschung in Artikel (vocab:article)',
     evolvesFromId: 'der-a2',
     guardedSkills: ['vocab:article'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:article', minPct: 85, minAttempts: 5 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:article', minPct: 85, minAttempts: 36 },
   },
   {
     id: 'der-b1',
@@ -199,7 +199,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     evolvesFromId: 'der-b1',
     evolvesToId: 'der-b3',
     guardedSkills: ['vocab:translation'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:translation', minPct: 60, minAttempts: 3 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:translation', minPct: 60, minAttempts: 18 },
   },
   {
     id: 'der-b3',
@@ -214,7 +214,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     unlockRuleText: '85 % Beherrschung in Übersetzung (vocab:translation)',
     evolvesFromId: 'der-b2',
     guardedSkills: ['vocab:translation'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:translation', minPct: 85, minAttempts: 5 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:translation', minPct: 85, minAttempts: 36 },
   },
   {
     id: 'der-c1',
@@ -293,7 +293,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     evolvesFromId: 'die-a1',
     evolvesToId: 'die-a3',
     guardedSkills: ['vocab:matching'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:matching', minPct: 55, minAttempts: 3 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:matching', minPct: 55, minAttempts: 18 },
   },
   {
     id: 'die-a3',
@@ -308,7 +308,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     unlockRuleText: '85 % Beherrschung in Wort-Zuordnung (vocab:matching)',
     evolvesFromId: 'die-a2',
     guardedSkills: ['vocab:matching'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:matching', minPct: 85, minAttempts: 5 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:matching', minPct: 85, minAttempts: 36 },
   },
   {
     id: 'die-b1',
@@ -339,7 +339,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     evolvesFromId: 'die-b1',
     evolvesToId: 'die-b3',
     guardedSkills: ['vocab:context'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:context', minPct: 60, minAttempts: 3 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:context', minPct: 60, minAttempts: 18 },
   },
   {
     id: 'die-b3',
@@ -354,7 +354,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     unlockRuleText: '85 % Beherrschung in Wortschatz im Kontext (vocab:context)',
     evolvesFromId: 'die-b2',
     guardedSkills: ['vocab:context'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:context', minPct: 85, minAttempts: 5 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:context', minPct: 85, minAttempts: 36 },
   },
   {
     id: 'die-c1',
@@ -433,7 +433,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     evolvesFromId: 'das-a1',
     evolvesToId: 'das-a3',
     guardedSkills: ['vocab:plural'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:plural', minPct: 55, minAttempts: 3 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:plural', minPct: 55, minAttempts: 18 },
   },
   {
     id: 'das-a3',
@@ -448,7 +448,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     unlockRuleText: '85 % Beherrschung in Pluralformen (vocab:plural)',
     evolvesFromId: 'das-a2',
     guardedSkills: ['vocab:plural'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:plural', minPct: 85, minAttempts: 5 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:plural', minPct: 85, minAttempts: 36 },
   },
   {
     id: 'das-b1',
@@ -479,7 +479,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     evolvesFromId: 'das-b1',
     evolvesToId: 'das-b3',
     guardedSkills: ['vocab:categorization'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:categorization', minPct: 60, minAttempts: 3 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:categorization', minPct: 60, minAttempts: 18 },
   },
   {
     id: 'das-b3',
@@ -494,7 +494,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
     unlockRuleText: '85 % Beherrschung in Wortfelder & Kategorien (vocab:categorization)',
     evolvesFromId: 'das-b2',
     guardedSkills: ['vocab:categorization'],
-    rule: { kind: 'skill_mastery', skillId: 'vocab:categorization', minPct: 85, minAttempts: 5 },
+    rule: { kind: 'skill_mastery', skillId: 'vocab:categorization', minPct: 85, minAttempts: 36 },
   },
   {
     id: 'das-c1',
@@ -623,7 +623,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
       kind: 'skill_any_mastery',
       skillIds: ['grammar:perfekt', 'grammar:nebensaetze', 'de.grammar.perfekt', 'de.grammar.nebensaetze'],
       minPct: 65,
-      minAttempts: 3,
+      minAttempts: 18,
     },
   },
   {
@@ -643,7 +643,7 @@ export const WORTMON_CREATURES: WortMonCreature[] = [
       kind: 'skill_any_mastery',
       skillIds: ['grammar:perfekt', 'grammar:nebensaetze', 'de.grammar.perfekt', 'de.grammar.nebensaetze'],
       minPct: 85,
-      minAttempts: 5,
+      minAttempts: 36,
     },
   },
   {

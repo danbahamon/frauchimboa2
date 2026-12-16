@@ -29,6 +29,7 @@ import { VOCAB_CATEGORIES, type VocabCategoryId } from './data/germanVocab';
 import type { PracticePack } from './types/practicePack';
 import type { CompleteSessionInput, RecordAttemptInput } from './types/minigame';
 import { ConfettiBurst } from './components/ConfettiBurst';
+import { ProgressInfoModal } from './components/ProgressInfoModal';
 import { TestRunner } from './modes/TestRunner';
 import { SmartDrillMode } from './modes/SmartDrillMode';
 import {
@@ -50,6 +51,7 @@ import type { WortMonBadge, WortMonCreature } from './wortmon/catalog';
 import {
   applyProgressionUpdate,
   getActiveBuddyInfo,
+  getTrainerLevelInfo,
   setActiveBuddyInStorage,
   type ProgressionEvaluationResult,
 } from './wortmon/progression';
@@ -79,6 +81,24 @@ type CelebrationEvent =
   | { kind: 'hatch'; creature: WortMonCreature }
   | { kind: 'evolve'; from: WortMonCreature; to: WortMonCreature };
 
+const GAME_ART_MAP: Record<VocabMinigameId | GrammarMinigameId, string> = {
+  'artikel-fall': '/art/games/game-artikel-fall.png',
+  'plural-schmiede': '/art/games/game-plural-schmiede.png',
+  'wort-runner': '/art/games/game-wort-runner.png',
+  wortle: '/art/games/game-wortle.png',
+  'paar-blitz': '/art/games/game-paar-blitz.png',
+  'luecken-kanone': '/art/games/game-luecken-kanone.png',
+  'wort-impostor': '/art/games/game-wort-impostor.png',
+  flashcards: '/art/games/game-flashcards.png',
+  'grammatik-turm': '/art/games/game-grammatik-turm.png',
+  'perfekt-zug': '/art/games/game-grammatik-turm.png',
+  'satz-magnet': '/art/games/game-smart-drill.png',
+  'gross-jagd': '/art/games/game-plural-schmiede.png',
+  'text-detektiv': '/art/games/game-text-detektiv.png',
+  'brief-werkstatt': '/art/games/game-brief-werkstatt.png',
+  'buehnen-probe': '/art/games/game-flashcards.png',
+};
+
 export default function App() {
   const [settings, setSettings] = useState<AppSettings>(() => {
     const loaded = loadSettings();
@@ -99,6 +119,7 @@ export default function App() {
 
   const [celebrationQueue, setCelebrationQueue] = useState<CelebrationEvent[]>([]);
   const [badgeToastQueue, setBadgeToastQueue] = useState<WortMonBadge[]>([]);
+  const [showProgressModal, setShowProgressModal] = useState(false);
 
   // Refs keep callbacks pure and free of React StrictMode double-enqueueing
   const selectedPackRef = useRef<PracticePack | null>(null);
@@ -292,6 +313,11 @@ export default function App() {
     [packProgress]
   );
 
+  const trainerLevel = useMemo(
+    () => (packProgress ? getTrainerLevelInfo(packProgress.wortmon.xp) : null),
+    [packProgress]
+  );
+
   const readinessScore = useMemo(() => {
     if (!selectedPack || !packProgress) return 0;
     return computeReadinessScore(selectedPack, packProgress);
@@ -397,12 +423,28 @@ export default function App() {
                 <ArrowLeft className="w-4 h-4" />
               </button>
             )}
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400 to-rose-500 text-white flex items-center justify-center shadow-sm font-display font-bold text-lg">
-                W
-              </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (!selectedPack) return;
+                stopSpeaking();
+                playTap();
+                sessionComboRef.current = 0;
+                setActiveActivity(null);
+                setSelectedPack(null);
+                setPackProgress(null);
+              }}
+              className={`group flex items-center gap-2.5 text-left ${
+                selectedPack ? 'cursor-pointer' : 'cursor-default'
+              }`}
+            >
+              <img
+                src="/art/app-icon.png"
+                alt="WortMon Arcade"
+                className="w-11 h-11 rounded-2xl shadow-md ring-2 ring-amber-300/80 object-cover transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3"
+              />
               <div>
-                <div className="font-display font-bold text-lg leading-none text-slate-800">
+                <div className="font-display font-bold text-lg sm:text-xl leading-none text-slate-800 tracking-tight">
                   WortMon Arcade
                 </div>
                 {selectedPack && (
@@ -411,7 +453,7 @@ export default function App() {
                   </div>
                 )}
               </div>
-            </div>
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -451,17 +493,46 @@ export default function App() {
               />
             </label>
 
-            {/* Live XP & Coins */}
-            {packProgress && (
+            {/* Live XP (with Level Progress Bar) & Coins — Clickable Explainer */}
+            {packProgress && trainerLevel && (
               <div className="flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-extrabold">
-                  <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                  {packProgress.wortmon.xp} XP
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTap();
+                    setShowProgressModal(true);
+                  }}
+                  title={tr('progress.clickHint')}
+                  className="arcade-btn group flex flex-col justify-center px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200/80 text-amber-900 border border-amber-200 cursor-pointer min-w-[82px]"
+                >
+                  <span className="inline-flex items-center justify-between gap-1 text-[11px] font-extrabold leading-none">
+                    <span className="inline-flex items-center gap-0.5">
+                      <Zap className="w-3 h-3 text-amber-500 fill-amber-500" />
+                      {packProgress.wortmon.xp} XP
+                    </span>
+                    <span className="text-[10px] text-amber-700/90">
+                      Lv.{trainerLevel.level}
+                    </span>
+                  </span>
+                  <span className="mt-1 h-1.5 w-full rounded-full bg-white/80 overflow-hidden">
+                    <span
+                      className="block h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-300"
+                      style={{ width: `${Math.max(8, trainerLevel.progressPct)}%` }}
+                    />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTap();
+                    setShowProgressModal(true);
+                  }}
+                  title={tr('progress.clickHint')}
+                  className="arcade-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200/80 text-emerald-800 border border-emerald-200 text-xs font-extrabold cursor-pointer"
+                >
                   <Coins className="w-3.5 h-3.5 text-emerald-600" />
                   {packProgress.wortmon.coins}
-                </span>
+                </button>
               </div>
             )}
 
@@ -835,7 +906,7 @@ export default function App() {
                       </span>
                     </div>
 
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       {availableVocabGames.map((game) => (
                         <button
                           key={game.id}
@@ -843,18 +914,24 @@ export default function App() {
                           onClick={() => startActivity({ kind: 'vocab', gameId: game.id })}
                           className={`arcade-btn group text-left p-4 rounded-2xl border-2 border-b-4 flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${game.accent}`}
                         >
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="px-2 py-0.5 rounded-full bg-white/80 text-[10px] font-extrabold uppercase tracking-wide">
-                                {tr(`game.${game.id}.badge`)}
-                              </span>
-                              <Gamepad2 className="w-4 h-4 opacity-60 shrink-0 group-hover:scale-110 transition" />
-                            </div>
-                            <div className="font-display font-bold text-lg leading-tight">
-                              {game.title}
-                            </div>
-                            <div className="text-[11px] font-extrabold opacity-75">
-                              {tr(`game.${game.id}.subtitle`)}
+                          <div className="space-y-2.5">
+                            <div className="flex items-start gap-3">
+                              <img
+                                src={GAME_ART_MAP[game.id]}
+                                alt={game.title}
+                                className="w-16 h-16 rounded-2xl object-cover shadow-md ring-2 ring-white/90 shrink-0 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2"
+                              />
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <span className="inline-block px-2 py-0.5 rounded-full bg-white/85 text-[10px] font-extrabold uppercase tracking-wide">
+                                  {tr(`game.${game.id}.badge`)}
+                                </span>
+                                <div className="font-display font-bold text-lg leading-tight">
+                                  {game.title}
+                                </div>
+                                <div className="text-[11px] font-extrabold opacity-75">
+                                  {tr(`game.${game.id}.subtitle`)}
+                                </div>
+                              </div>
                             </div>
                             <p className="text-xs font-semibold opacity-85 leading-snug">
                               {tr(`game.${game.id}.blurb`)}
@@ -887,7 +964,7 @@ export default function App() {
                       </span>
                     </div>
 
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       {availableGrammarGames.map((game) => (
                         <button
                           key={game.id}
@@ -895,18 +972,24 @@ export default function App() {
                           onClick={() => startActivity({ kind: 'grammar', gameId: game.id })}
                           className={`arcade-btn group text-left p-4 rounded-2xl border-2 border-b-4 flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${game.accent}`}
                         >
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="px-2 py-0.5 rounded-full bg-white/80 text-[10px] font-extrabold uppercase tracking-wide">
-                                {tr(`game.${game.id}.badge`)}
-                              </span>
-                              <Swords className="w-4 h-4 opacity-60 shrink-0 group-hover:scale-110 transition" />
-                            </div>
-                            <div className="font-display font-bold text-lg leading-tight">
-                              {game.title}
-                            </div>
-                            <div className="text-[11px] font-extrabold opacity-75">
-                              {tr(`game.${game.id}.subtitle`)}
+                          <div className="space-y-2.5">
+                            <div className="flex items-start gap-3">
+                              <img
+                                src={GAME_ART_MAP[game.id]}
+                                alt={game.title}
+                                className="w-16 h-16 rounded-2xl object-cover shadow-md ring-2 ring-white/90 shrink-0 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-2"
+                              />
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <span className="inline-block px-2 py-0.5 rounded-full bg-white/85 text-[10px] font-extrabold uppercase tracking-wide">
+                                  {tr(`game.${game.id}.badge`)}
+                                </span>
+                                <div className="font-display font-bold text-lg leading-tight">
+                                  {game.title}
+                                </div>
+                                <div className="text-[11px] font-extrabold opacity-75">
+                                  {tr(`game.${game.id}.subtitle`)}
+                                </div>
+                              </div>
                             </div>
                             <p className="text-xs font-semibold opacity-85 leading-snug">
                               {tr(`game.${game.id}.blurb`)}
@@ -926,9 +1009,11 @@ export default function App() {
                 {!isFreeVocab && (
                   <div className="bg-gradient-to-r from-violet-50 via-white to-amber-50 rounded-3xl border-2 border-violet-200 p-5 flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5">
-                      <div className="w-12 h-12 rounded-2xl bg-violet-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-                        <Target className="w-6 h-6" />
-                      </div>
+                      <img
+                        src="/art/games/game-smart-drill.png"
+                        alt={tr('dash.drillBannerTitle')}
+                        className="w-16 h-16 rounded-2xl object-cover shrink-0 shadow-md ring-2 ring-white"
+                      />
                       <div>
                         <h3 className="font-display text-lg font-bold text-slate-800">
                           {tr('dash.drillBannerTitle')}
@@ -1009,6 +1094,18 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* XP, Coins & Egg Progress Explainer Modal */}
+      {showProgressModal && packProgress && (
+        <ProgressInfoModal
+          progress={packProgress}
+          onOpenDex={() => {
+            setActiveActivity(null);
+            setActiveTab('wortmons');
+          }}
+          onClose={() => setShowProgressModal(false)}
+        />
+      )}
 
       {/* Egg Hatch Modal */}
       {currentCelebration?.kind === 'hatch' && (

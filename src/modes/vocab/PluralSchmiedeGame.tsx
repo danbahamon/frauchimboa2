@@ -301,6 +301,9 @@ export function PluralSchmiedeGame({
         subtitle={t('game.plural-schmiede.how')}
         combo={combo}
         onBack={onBack}
+        currentStep={index}
+        totalSteps={deck.length}
+        progressGradient="from-amber-400 to-orange-500"
         rightSlot={
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-800 font-bold text-xs border border-amber-200">
             <Hammer className="w-3.5 h-3.5" />

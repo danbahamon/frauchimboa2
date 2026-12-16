@@ -382,6 +382,43 @@ function evaluateBadges(
   return newlyUnlocked;
 }
 
+export function formatUnlockRule(
+  creature: WortMonCreature,
+  lang: 'de' | 'es'
+): string {
+  if (lang === 'de') return creature.unlockRuleText;
+  const rule = creature.rule;
+  switch (rule.kind) {
+    case 'egg': {
+      const eggName =
+        rule.element === 'der'
+          ? 'huevo azul (der)'
+          : rule.element === 'die'
+            ? 'huevo rojo (die)'
+            : rule.element === 'das'
+              ? 'huevo verde (das)'
+              : 'huevo dorado (gramática)';
+      return `Incubar ${eggName} (${rule.threshold} aciertos)`;
+    }
+    case 'skill_mastery':
+      return `${rule.minPct}% de acierto en ${rule.minAttempts ?? 18}+ ejercicios`;
+    case 'skill_any_mastery':
+      return `${rule.minPct}% de acierto en ${rule.minAttempts ?? 18}+ ejercicios de gramática`;
+    case 'overall_vocab_mastery':
+      return `${rule.minPct}% de dominio del vocabulario`;
+    case 'grammar_avg_mastery':
+      return `${rule.minPct}% de promedio en gramática`;
+    case 'vocab_minigames_count':
+      return `${rule.minCount} minijuegos con ≥ ${rule.minScorePct}%`;
+    case 'combo_streak':
+      return `Racha de ${rule.minCombo} aciertos seguidos`;
+    case 'studio_complete':
+      return 'Completar 1 práctica de escritura u oral';
+    case 'exam_score':
+      return `Conseguir ≥ ${rule.minScorePct}% en el modo examen`;
+  }
+}
+
 export function evaluateWortMonProgression(
   pack: PracticePack,
   progress: PackProgressData
@@ -389,16 +426,21 @@ export function evaluateWortMonProgression(
   const unlockedSet = new Set(progress.wortmon.unlockedCreatures);
   const newlyHatched: WortMonCreature[] = [];
   const newlyEvolved: EvolutionEvent[] = [];
+  // Cap each creature line to at most 1 stage jump per evaluation so a newly
+  // hatched Stage 1 WortMon never skips straight to Stage 2 & 3 on the first game.
+  const advancedLineIds = new Set<string>();
 
   // Iterate by stage (1 -> 2 -> 3) so sequential evolutions unlock cleanly
   for (const stage of [1, 2, 3] as const) {
     const candidates = WORTMON_CREATURES.filter((c) => c.stage === stage);
     for (const creature of candidates) {
       if (unlockedSet.has(creature.id)) continue;
+      if (advancedLineIds.has(creature.lineId)) continue;
       if (creature.evolvesFromId && !unlockedSet.has(creature.evolvesFromId)) continue;
 
       if (isRuleSatisfied(creature, pack, progress)) {
         unlockedSet.add(creature.id);
+        advancedLineIds.add(creature.lineId);
         if (stage === 1) {
           newlyHatched.push(creature);
         } else {

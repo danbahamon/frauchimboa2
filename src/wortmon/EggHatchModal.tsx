@@ -22,12 +22,20 @@ const CONFETTI_PIECES = [
 ];
 
 export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [phase, setPhase] = useState<'egg' | 'cracking' | 'hatched'>('egg');
   const [buddySelected, setBuddySelected] = useState(false);
 
   const egg = getEggByElement(creature.element);
   const theme = ELEMENT_META[creature.element];
+  const elementLabel =
+    creature.element === 'der'
+      ? t('egg.elementDer')
+      : creature.element === 'die'
+        ? t('egg.elementDie')
+        : creature.element === 'das'
+          ? t('egg.elementDas')
+          : t('egg.elementGram');
 
   const triggerHatch = () => {
     if (phase !== 'egg') return;
@@ -80,14 +88,14 @@ export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalPr
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider">
               <Sparkles className="h-4 w-4" />
-              {phase === 'hatched' ? 'Neues WortMon geschlüpft!' : 'Ein Wort-Ei schlüpft!'}
+              {phase === 'hatched' ? t('egg.headerHatched') : t('egg.headerHatching')}
             </div>
             {phase === 'hatched' && (
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full bg-white/20 p-1.5 text-white transition hover:bg-white/30"
-                aria-label="Schließen"
+                className="rounded-full bg-white/20 p-1.5 text-white transition hover:bg-white/30 cursor-pointer"
+                aria-label={t('dash.close')}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -172,23 +180,25 @@ export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalPr
                 <span
                   className={`rounded-full px-3 py-0.5 text-xs font-extrabold ${theme.badgeBg} ${theme.badgeText}`}
                 >
-                  {theme.labelDe}
+                  {elementLabel}
                 </span>
                 <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-slate-600 shadow-sm">
-                  Stufe 1 / 3
+                  {t('egg.stageBadge', { stage: creature.stage })}
                 </span>
               </div>
 
-              <h3 className="mt-2 text-3xl font-black tracking-tight text-slate-900">
+              <h3 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900">
                 {creature.name}
               </h3>
-              <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-600">
-                {creature.descriptionDe}
-              </p>
+              {lang === 'de' && (
+                <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-600">
+                  {creature.descriptionDe}
+                </p>
+              )}
 
               <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-amber-100/90 px-3.5 py-1.5 text-xs font-extrabold text-amber-800">
                 <Sparkles className="h-3.5 w-3.5" />
-                +40 Bonus-XP &amp; +20 Münzen!
+                {t('egg.reward')}
               </div>
 
               <div className="mt-6 flex w-full flex-col gap-2.5 sm:flex-row">

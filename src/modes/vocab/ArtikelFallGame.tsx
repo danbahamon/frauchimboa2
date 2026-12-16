@@ -340,6 +340,8 @@ export function ArtikelFallGame({
         subtitle={t('game.artikel-fall.how')}
         combo={combo}
         onBack={onBack}
+        currentStep={index}
+        totalSteps={deck.length}
         rightSlot={
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200">

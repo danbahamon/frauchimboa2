@@ -268,6 +268,9 @@ export function FlashcardsGame({
         subtitle={t('game.flashcards.how')}
         combo={combo}
         onBack={onBack}
+        currentStep={reviewedCount}
+        totalSteps={Math.max(filteredVocab.length, 1)}
+        progressGradient="from-emerald-400 to-teal-500"
         rightSlot={
           <div className="flex items-center gap-2">
             <button

@@ -372,6 +372,8 @@ export function WortRunnerGame({
         subtitle={t('game.wort-runner.how')}
         combo={combo}
         onBack={onBack}
+        currentStep={index}
+        totalSteps={rounds.length}
         rightSlot={
           <div className="flex items-center gap-2">
             <button

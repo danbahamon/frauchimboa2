@@ -136,52 +136,87 @@ export function GameHeader({
   combo,
   onBack,
   rightSlot,
+  currentStep,
+  totalSteps,
+  progressGradient = 'from-sky-400 via-teal-400 to-emerald-500',
 }: {
   title: string;
   subtitle?: string;
   combo: number;
   onBack: () => void;
   rightSlot?: ReactNode;
+  currentStep?: number;
+  totalSteps?: number;
+  progressGradient?: string;
 }) {
   const { t } = useI18n();
+  const hasProgress =
+    currentStep !== undefined && totalSteps !== undefined && totalSteps > 0;
+  const clampedStep = hasProgress
+    ? Math.min(Math.max(0, currentStep), totalSteps)
+    : 0;
+  const pct = hasProgress ? Math.round((clampedStep / totalSteps) * 100) : 0;
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 mb-4 bg-white/90 backdrop-blur-xs rounded-2xl border-2 border-slate-200 px-3.5 py-2.5 shadow-xs">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <button
-          type="button"
-          onClick={() => {
-            playTap();
-            onBack();
-          }}
-          className="arcade-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border-2 border-slate-200 border-b-4 border-b-slate-300 cursor-pointer shrink-0"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span className="hidden sm:inline">{t('common.back')}</span>
-        </button>
-        <div className="min-w-0">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-slate-800 truncate leading-tight">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="text-xs font-semibold text-slate-500 truncate">{subtitle}</p>
+    <div className="mb-4 bg-white/95 backdrop-blur-xs rounded-2xl border-2 border-slate-200 px-3.5 py-2.5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              playTap();
+              onBack();
+            }}
+            className="arcade-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border-2 border-slate-200 border-b-4 border-b-slate-300 cursor-pointer shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">{t('common.back')}</span>
+          </button>
+          <div className="min-w-0">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-slate-800 truncate leading-tight">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="text-xs font-semibold text-slate-500 truncate">{subtitle}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          {combo >= 2 && (
+            <div
+              key={combo}
+              className="animate-pop-in inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-extrabold text-xs sm:text-sm shadow-xs"
+            >
+              <Flame className="w-4 h-4 fill-yellow-200 text-yellow-100" />
+              <span>
+                {combo}× {t('common.combo')}
+              </span>
+            </div>
           )}
+          {rightSlot}
         </div>
       </div>
 
-      <div className="flex items-center gap-2 flex-wrap">
-        {combo >= 2 && (
-          <div
-            key={combo}
-            className="animate-pop-in inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-extrabold text-xs sm:text-sm shadow-xs"
-          >
-            <Flame className="w-4 h-4 fill-yellow-200 text-yellow-100" />
+      {hasProgress && totalSteps !== undefined && (
+        <div className="mt-2.5 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-500 mb-1">
             <span>
-              {combo}× {t('common.combo')}
+              {t('common.taskProgress', {
+                current: Math.min(clampedStep + 1, totalSteps),
+                total: totalSteps,
+              })}
             </span>
+            <span className="tabular-nums text-sky-700">{pct}%</span>
           </div>
-        )}
-        {rightSlot}
-      </div>
+          <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden border border-slate-200/80">
+            <div
+              className={`h-full rounded-full bg-gradient-to-r ${progressGradient} transition-all duration-300`}
+              style={{ width: `${Math.max(4, pct)}%` }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

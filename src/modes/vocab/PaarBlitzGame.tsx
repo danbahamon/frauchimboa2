@@ -368,6 +368,9 @@ export function PaarBlitzGame({
         subtitle={t('game.paar-blitz.how')}
         combo={combo}
         onBack={onBack}
+        currentStep={waveIdx}
+        totalSteps={waves.length}
+        progressGradient="from-amber-400 to-orange-500"
         rightSlot={
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200">

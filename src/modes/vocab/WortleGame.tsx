@@ -339,6 +339,9 @@ export function WortleGame({
         subtitle={t('game.wortle.how')}
         combo={combo}
         onBack={onBack}
+        currentStep={wordIdx}
+        totalSteps={deck.length}
+        progressGradient="from-emerald-400 to-teal-500"
         rightSlot={
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 font-bold text-xs border border-emerald-200">
