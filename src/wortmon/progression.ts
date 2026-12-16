@@ -1,3 +1,4 @@
+import { translate, type UiLang } from '../i18n';
 import type { PracticePack } from '../types/practicePack';
 import type { ActiveBuddyInfo, WortMonElement } from '../types/minigame';
 import type { PackProgressData } from '../utils/storage';
@@ -54,10 +55,12 @@ export interface TrainerLevelInfo {
   xpForNextLevel: number;
   progressPct: number;
   titleDe: string;
+  titleIndex: number;
 }
 
 const DISTINCT_GAME_MODES = new Set([
   'flashcards',
+  'zuendschnur',
   'article-swipe',
   'matching-board',
   'cloze-builder',
@@ -149,7 +152,8 @@ export function getLineEvoXp(lineId: string, progress: PackProgressData): number
 export function getCreatureProgress(
   creature: WortMonCreature,
   _pack: PracticePack,
-  progress: PackProgressData
+  progress: PackProgressData,
+  lang: UiLang = 'de'
 ): CreatureRuleProgress {
   const unlockedSet = new Set(progress.wortmon.unlockedCreatures);
   const unlocked = unlockedSet.has(creature.id);
@@ -164,10 +168,18 @@ export function getCreatureProgress(
         prerequisiteMet,
         currentPct: unlocked ? 100 : status.progressPct,
         progressText: unlocked
-          ? 'Geschlüpft!'
+          ? translate(lang, 'dex.hatchedBang')
           : status.nextThreshold !== null
-            ? `Nächstes Ei: ${status.currentCount} / ${status.nextThreshold} Antworten (${status.hatchedCount}/${status.totalCount})`
-            : `${status.hatchedCount}/${status.totalCount} geschlüpft`,
+            ? translate(lang, 'dex.nextEgg', {
+                current: status.currentCount,
+                target: status.nextThreshold,
+                hatched: status.hatchedCount,
+                total: status.totalCount,
+              })
+            : translate(lang, 'dex.hatchedRatio', {
+                hatched: status.hatchedCount,
+                total: status.totalCount,
+              }),
       };
     }
 
@@ -181,8 +193,11 @@ export function getCreatureProgress(
         prerequisiteMet,
         currentPct,
         progressText: unlocked
-          ? 'Entwickelt!'
-          : `${Math.min(xp, rule.requiredXp)} / ${rule.requiredXp} Evo-XP`,
+          ? translate(lang, 'dex.evolvedBang')
+          : translate(lang, 'dex.evoXp', {
+              have: Math.min(xp, rule.requiredXp),
+              need: rule.requiredXp,
+            }),
       };
     }
   }
@@ -478,5 +493,6 @@ export function getTrainerLevelInfo(xp: number): TrainerLevelInfo {
     xpForNextLevel: cost,
     progressPct: Math.min(100, Math.round((remaining / cost) * 100)),
     titleDe: titles[titleIndex],
+    titleIndex,
   };
 }

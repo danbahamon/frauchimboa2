@@ -3,6 +3,7 @@ import { ArrowRight, Sparkles, Star, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { playFanfare, playTap } from '../utils/sfx';
 import { ELEMENT_META, type WortMonCreature } from './catalog';
+import { creatureDescription } from './descriptionsEs';
 import { formatUnlockRule } from './progression';
 
 export interface EvolutionModalProps {
@@ -121,11 +122,9 @@ export function EvolutionModal({ from, to, onSetBuddy, onClose }: EvolutionModal
                 {to.name}
               </h3>
 
-              {lang === 'de' && (
-                <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-600">
-                  {to.descriptionDe}
-                </p>
-              )}
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-600">
+                {creatureDescription(to, lang)}
+              </p>
 
               <div className="mt-3 rounded-xl border border-white bg-white/85 px-3.5 py-2 text-xs font-semibold text-slate-600">
                 {t('evo.milestone')}{' '}

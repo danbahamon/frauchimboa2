@@ -70,6 +70,11 @@ export function playWrong(): void {
   playTone(185, 0.2, 'sawtooth', 0.09, 0.1);
 }
 
+export function playBoom(): void {
+  playTone(160, 0.18, 'sawtooth', 0.12, 0);
+  playTone(90, 0.32, 'square', 0.08, 0.06);
+}
+
 export function playFanfare(): void {
   const notes = [523.25, 659.25, 783.99, 1046.5];
   notes.forEach((freq, idx) => {

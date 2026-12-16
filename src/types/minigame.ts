@@ -23,7 +23,7 @@ export interface RecordAttemptInput {
 }
 
 export interface CompleteSessionInput {
-  mode: PracticeModeId | 'training-runner' | 'smart-drill';
+  mode: PracticeModeId | 'training-runner' | 'smart-drill' | 'zuendschnur';
   durationSec: number;
   scorePct: number;
   earnedPoints: number;

@@ -9,7 +9,6 @@ import {
   Gamepad2,
   Layers,
   Play,
-  Printer,
   Sparkles,
   Swords,
   Target,
@@ -94,6 +93,7 @@ const GAME_ART_MAP: Record<VocabMinigameId | GrammarMinigameId, string> = {
   'luecken-kanone': '/art/games/game-luecken-kanone.png',
   'wort-impostor': '/art/games/game-wort-impostor.png',
   flashcards: '/art/games/game-flashcards.png',
+  zuendschnur: '/art/games/game-zuendschnur.png',
   'grammatik-turm': '/art/games/game-grammatik-turm.png',
   'perfekt-zug': '/art/games/game-grammatik-turm.png',
   'satz-magnet': '/art/games/game-smart-drill.png',
@@ -122,6 +122,7 @@ export default function App() {
   const [showWordBankPicker, setShowWordBankPicker] = useState(false);
   const [packProgress, setPackProgress] = useState<PackProgressData | null>(null);
   const [activeTab, setActiveTab] = useState<DashboardTab>('pruefung');
+  const [dexPane, setDexPane] = useState<'worts' | 'stats'>('worts');
   const [activeActivity, setActiveActivity] = useState<ActiveActivity | null>(null);
   const [isPlayingRound, setIsPlayingRound] = useState(false);
 
@@ -269,11 +270,6 @@ export default function App() {
     setSettings(updated);
     saveSettings(updated);
   };
-
-  const handleUpdateSettings = useCallback((next: AppSettings) => {
-    setSettings(next);
-    saveSettings(next);
-  }, []);
 
   const handleProgressImported = useCallback((nextSettings: AppSettings) => {
     setSettings(nextSettings);
@@ -559,6 +555,7 @@ export default function App() {
                 onClick={() => {
                   playTap();
                   setActiveActivity(null);
+                  setDexPane('worts');
                   setActiveTab('wortmons');
                 }}
                 title={tr('header.buddyTitle', {
@@ -1295,60 +1292,55 @@ export default function App() {
               </div>
             )}
 
-            {/* TAB 3: MEINE WORTMONS & BERICHT */}
             {activeTab === 'wortmons' && packProgress && (
               <div className="space-y-6">
-                {/* Quick Jump & 1-Click Print Bar */}
-                <div className="bg-white rounded-2xl border-2 border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <a
-                      href="#wortdex-section"
-                      onClick={() => playTap()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold transition"
-                    >
-                      <Award className="w-4 h-4" /> {tr('dash.dexLink')}
-                    </a>
-                    <a
-                      href="#analytics-section"
-                      onClick={() => playTap()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-extrabold transition"
-                    >
-                      <TrendingUp className="w-4 h-4" /> {tr('dash.analyticsLink')}
-                    </a>
-                  </div>
+                <div className="grid grid-cols-2 gap-2 rounded-2xl border-2 border-slate-200 bg-white p-2">
                   <button
                     type="button"
                     onClick={() => {
                       playTap();
-                      window.print();
+                      setDexPane('worts');
                     }}
-                    className="arcade-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold border-2 border-amber-500 border-b-4 cursor-pointer"
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-extrabold transition cursor-pointer sm:text-sm ${
+                      dexPane === 'worts'
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100'
+                    }`}
                   >
-                    <Printer className="w-4 h-4" /> {tr('dash.print')}
+                    <Award className="h-4 w-4" /> {tr('dash.tabDex')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTap();
+                      setDexPane('stats');
+                    }}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-extrabold transition cursor-pointer sm:text-sm ${
+                      dexPane === 'stats'
+                        ? 'bg-sky-600 text-white shadow-sm'
+                        : 'bg-sky-50 text-sky-800 hover:bg-sky-100'
+                    }`}
+                  >
+                    <TrendingUp className="h-4 w-4" /> {tr('dash.analyticsLink')}
                   </button>
                 </div>
 
-                {/* Wort-Dex (Active Buddy + Eggs + Badges + 36 Creatures) */}
-                <div id="wortdex-section" className="print:hidden">
-                  <WortDexView
-                    pack={selectedPack}
-                    progress={packProgress}
-                    onSelectBuddy={handleSelectBuddy}
-                  />
-                </div>
+                <WortDexView
+                  pack={selectedPack}
+                  progress={packProgress}
+                  pane={dexPane}
+                  onSelectBuddy={handleSelectBuddy}
+                />
 
-                {/* Analytics + 1-Click Printable Study Report */}
-                <div id="analytics-section">
+                {dexPane === 'stats' && (
                   <AnalyticsView
                     pack={selectedPack}
                     progress={packProgress}
-                    settings={settings}
-                    onUpdateSettings={handleUpdateSettings}
                     onStartSmartDrill={
                       isFreeVocab ? undefined : () => startActivity({ kind: 'smart-drill' })
                     }
                   />
-                </div>
+                )}
               </div>
             )}
           </div>
@@ -1378,8 +1370,14 @@ export default function App() {
       {showProgressModal && packProgress && (
         <ProgressInfoModal
           progress={packProgress}
-          onOpenDex={() => {
+          onOpenWorts={() => {
             setActiveActivity(null);
+            setDexPane('worts');
+            setActiveTab('wortmons');
+          }}
+          onOpenStats={() => {
+            setActiveActivity(null);
+            setDexPane('stats');
             setActiveTab('wortmons');
           }}
           onClose={() => setShowProgressModal(false)}
@@ -1414,7 +1412,7 @@ export default function App() {
             <div className="w-14 h-14 rounded-2xl bg-white/90 flex items-center justify-center shrink-0 shadow-sm">
               <img
                 src={currentBadgeToast.imagePath}
-                alt={currentBadgeToast.name}
+                alt={tr(`dex.badge.${currentBadgeToast.id.replace('badge-', '')}.name`)}
                 className="w-12 h-12 object-contain"
               />
             </div>
@@ -1423,10 +1421,10 @@ export default function App() {
                 {tr('dash.badgeUnlocked')}
               </div>
               <div className="font-display text-base font-bold text-slate-900 truncate">
-                {currentBadgeToast.name}
+                {tr(`dex.badge.${currentBadgeToast.id.replace('badge-', '')}.name`)}
               </div>
               <p className="text-xs font-semibold text-slate-700 leading-snug">
-                {currentBadgeToast.descriptionDe}
+                {tr(`dex.badge.${currentBadgeToast.id.replace('badge-', '')}.desc`)}
               </p>
               <div className="text-[11px] font-extrabold text-emerald-700 mt-0.5">
                 {tr('dash.badgeReward')}

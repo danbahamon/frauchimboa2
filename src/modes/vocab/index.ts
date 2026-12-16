@@ -4,6 +4,7 @@ import type { PracticeModeId, PracticePack } from '../../types/practicePack';
 import { flattenQuestions } from '../../utils/packLoader';
 import { ArtikelFallGame } from './ArtikelFallGame';
 import { FlashcardsGame } from './FlashcardsGame';
+import { ZuendschnurGame } from './ZuendschnurGame';
 import { LueckenKanoneGame } from './LueckenKanoneGame';
 import { PaarBlitzGame } from './PaarBlitzGame';
 import { PluralSchmiedeGame } from './PluralSchmiedeGame';
@@ -20,6 +21,7 @@ export {
   LueckenKanoneGame,
   WortImpostorGame,
   FlashcardsGame,
+  ZuendschnurGame,
 };
 
 export type VocabMinigameId =
@@ -30,7 +32,8 @@ export type VocabMinigameId =
   | 'paar-blitz'
   | 'luecken-kanone'
   | 'wort-impostor'
-  | 'flashcards';
+  | 'flashcards'
+  | 'zuendschnur';
 
 export interface VocabMinigameEntry {
   id: VocabMinigameId;
@@ -168,6 +171,18 @@ export const VOCAB_MINIGAMES: VocabMinigameEntry[] = [
       }
       return Array.from(cats.values()).filter((n) => n >= 3).length >= 2;
     },
+  },
+  {
+    id: 'zuendschnur',
+    modeId: 'flashcards',
+    title: 'Zündschnur',
+    subtitle: 'Wort vor dem Knall',
+    description:
+      'Schreib das deutsche Wort, bevor die Zündschnur abbrennt. Verpatzte Wörter kommen kürzer zurück.',
+    accent: 'bg-orange-50 border-orange-200 text-orange-950',
+    badgeText: 'Schreiben',
+    component: ZuendschnurGame,
+    isAvailable: (pack) => pack.vocabulary.some((v) => v.de.trim().length > 0 && v.es.trim().length > 0),
   },
   {
     id: 'flashcards',

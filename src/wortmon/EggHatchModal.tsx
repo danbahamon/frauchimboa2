@@ -3,6 +3,7 @@ import { Sparkles, Star, X } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { playFanfare, playTap } from '../utils/sfx';
 import { ELEMENT_META, getEggByElement, type WortMonCreature } from './catalog';
+import { creatureDescription } from './descriptionsEs';
 
 export interface EggHatchModalProps {
   creature: WortMonCreature;
@@ -190,11 +191,9 @@ export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalPr
               <h3 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900">
                 {creature.name}
               </h3>
-              {lang === 'de' && (
-                <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-600">
-                  {creature.descriptionDe}
-                </p>
-              )}
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-slate-600">
+                {creatureDescription(creature, lang)}
+              </p>
 
               <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-amber-100/90 px-3.5 py-1.5 text-xs font-extrabold text-amber-800">
                 <Sparkles className="h-3.5 w-3.5" />

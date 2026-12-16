@@ -119,6 +119,7 @@ const MODE_LABELS: Record<string, string> = {
   'exam-simulation': 'Prüfungssimulation',
   'smart-drill': 'Schwächen-Trainer',
   flashcards: 'Karteikarten + Audio',
+  zuendschnur: 'Zündschnur',
   'article-swipe': 'Artikel-Fall / Plural-Schmiede',
   'matching-board': 'Paar-Blitz',
   'cloze-builder': 'Lücken-Kanone',
@@ -132,8 +133,28 @@ const MODE_LABELS: Record<string, string> = {
   'math-drill': 'Rechen-Blitz',
 };
 
-export function getModeDisplayName(mode: string): string {
-  return MODE_LABELS[mode] ?? mode;
+const MODE_LABELS_ES: Record<string, string> = {
+  'training-runner': 'Modo de entrenamiento',
+  'exam-simulation': 'Simulación del examen',
+  'smart-drill': 'Entrenador de puntos débiles',
+  flashcards: 'Tarjetas + audio',
+  zuendschnur: 'Mecha',
+  'article-swipe': 'Artículos / Plural',
+  'matching-board': 'Parejas rápidas',
+  'cloze-builder': 'Cañón de huecos',
+  'odd-one-out': 'El intruso',
+  'fill-blank-sprint': 'Torre de gramática',
+  'sentence-builder': 'Imán de frases',
+  'tap-capitalize': 'Mayúsculas',
+  'reading-lab': 'Detective de textos',
+  'writing-studio': 'Taller de cartas',
+  'oral-studio': 'Ensayo oral',
+  'math-drill': 'Cálculo rápido',
+};
+
+export function getModeDisplayName(mode: string, lang: 'de' | 'es' = 'de'): string {
+  const table = lang === 'es' ? MODE_LABELS_ES : MODE_LABELS;
+  return table[mode] ?? MODE_LABELS[mode] ?? mode;
 }
 
 export function getMasteryStatus(attempts: number, accuracyPct: number): MasteryStatus {
@@ -153,20 +174,23 @@ export function getMasteryStatusLabel(status: MasteryStatus): string {
   }
 }
 
-export function formatStudyTimeHuman(seconds: number): string {
+export function formatStudyTimeHuman(seconds: number, lang: 'de' | 'es' = 'de'): string {
   const safe = Math.max(0, Math.round(seconds));
-  if (safe === 0) return '0 Min.';
+  const es = lang === 'es';
+  if (safe === 0) return es ? '0 min' : '0 Min.';
   const hours = Math.floor(safe / 3600);
   const mins = Math.floor((safe % 3600) / 60);
   const secs = safe % 60;
 
   if (hours > 0) {
+    if (es) return mins > 0 ? `${hours} h ${mins} min` : `${hours} h`;
     return mins > 0 ? `${hours} Std. ${mins} Min.` : `${hours} Std.`;
   }
   if (mins > 0) {
+    if (es) return secs > 0 && mins < 10 ? `${mins} min ${secs} s` : `${mins} min`;
     return secs > 0 && mins < 10 ? `${mins} Min. ${secs} Sek.` : `${mins} Min.`;
   }
-  return `${secs} Sek.`;
+  return es ? `${secs} s` : `${secs} Sek.`;
 }
 
 export function computePackAnalytics(

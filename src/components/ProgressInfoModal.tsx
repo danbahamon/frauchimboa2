@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Award, Coins, Sparkles, X, Zap } from 'lucide-react';
+import { Award, Coins, Sparkles, TrendingUp, X, Zap } from 'lucide-react';
 import { useI18n } from '../i18n';
 import type { PackProgressData } from '../utils/storage';
 import { playTap } from '../utils/sfx';
@@ -8,13 +8,15 @@ import { getEggStatus, getTrainerLevelInfo } from '../wortmon/progression';
 
 interface ProgressInfoModalProps {
   progress: PackProgressData;
-  onOpenDex?: () => void;
+  onOpenWorts: () => void;
+  onOpenStats: () => void;
   onClose: () => void;
 }
 
 export function ProgressInfoModal({
   progress,
-  onOpenDex,
+  onOpenWorts,
+  onOpenStats,
   onClose,
 }: ProgressInfoModalProps) {
   const { t } = useI18n();
@@ -22,20 +24,25 @@ export function ProgressInfoModal({
   const xpRemaining = Math.max(0, levelInfo.xpForNextLevel - levelInfo.xpIntoLevel);
 
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
   }, [onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm animate-pop-in"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden p-4">
+      <div className="absolute inset-0 bg-slate-950/65 backdrop-blur-sm" onClick={onClose} />
       <div
-        className="relative w-full max-w-lg overflow-hidden rounded-3xl border-2 border-white bg-white shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        className="relative z-10 flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-3xl border-2 border-white bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
@@ -57,7 +64,39 @@ export function ProgressInfoModal({
           </button>
         </div>
 
-        <div className="p-5 sm:p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5 sm:p-6">
+          <div className="space-y-2">
+            <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+              {t('progress.choose')}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playTap();
+                  onOpenWorts();
+                  onClose();
+                }}
+                className="arcade-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 border-indigo-600 bg-indigo-500 px-3 py-3 text-xs font-extrabold text-white hover:bg-indigo-400 sm:text-sm cursor-pointer"
+              >
+                <Award className="h-4 w-4" />
+                {t('dash.tabDex')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playTap();
+                  onOpenStats();
+                  onClose();
+                }}
+                className="arcade-btn inline-flex items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 border-sky-600 bg-sky-500 px-3 py-3 text-xs font-extrabold text-white hover:bg-sky-400 sm:text-sm cursor-pointer"
+              >
+                <TrendingUp className="h-4 w-4" />
+                {t('dash.analyticsLink')}
+              </button>
+            </div>
+          </div>
+
           {/* XP Section with Live Level Progress Bar */}
           <div className="rounded-2xl bg-amber-50/90 border-2 border-amber-200 p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -189,22 +228,7 @@ export function ProgressInfoModal({
             </div>
           </div>
 
-          {/* Footer Buttons */}
           <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-            {onOpenDex && (
-              <button
-                type="button"
-                onClick={() => {
-                  playTap();
-                  onOpenDex();
-                  onClose();
-                }}
-                className="arcade-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold text-xs sm:text-sm border-2 border-indigo-600 border-b-4 cursor-pointer"
-              >
-                <Award className="w-4 h-4" />
-                {t('progress.openDex')}
-              </button>
-            )}
             <button
               type="button"
               onClick={() => {

@@ -320,7 +320,7 @@ export function PrintableStudyReport({
             <div className="pt-1 border-t border-slate-100 text-[10px] text-slate-600 font-semibold">
               <strong className="text-slate-800">Genutzte Modi:</strong>{' '}
               {analytics.studyTime.uniqueModes.length > 0
-                ? analytics.studyTime.uniqueModes.map(getModeDisplayName).join(', ')
+                ? analytics.studyTime.uniqueModes.map((mode) => getModeDisplayName(mode)).join(', ')
                 : 'Noch keine abgeschlossenen Runden'}
             </div>
           </div>

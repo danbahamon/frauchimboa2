@@ -80,6 +80,27 @@
   animation: float-gentle 4.2s ease-in-out infinite;
 }
 
+@keyframes fuse-flicker {
+  0%, 100% { transform: scale(1) rotate(-6deg); }
+  50% { transform: scale(1.14) rotate(6deg); }
+}
+
+.fuse-spark {
+  animation: fuse-flicker 0.16s ease-in-out infinite;
+  transform-origin: 50% 88%;
+}
+
+@keyframes fuse-shake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3.5deg); }
+  75% { transform: rotate(3.5deg); }
+}
+
+.animate-fuse-shake {
+  animation: fuse-shake 0.22s ease-in-out infinite;
+  transform-origin: 55% 80%;
+}
+
 .arcade-btn {
   transition: transform 80ms ease, border-bottom-width 80ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }

@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   CheckCircle2,
@@ -7,7 +8,6 @@ import {
   Coins,
   Flame,
   Lock,
-  Sparkles,
   Star,
   Volume2,
   X,
@@ -36,11 +36,13 @@ import {
   getLineEvoXp,
   getTrainerLevelInfo,
 } from './progression';
+import { creatureDescription } from './descriptionsEs';
 
 export interface WortDexViewProps {
   pack: PracticePack;
   progress: PackProgressData;
   onSelectBuddy: (creatureId: string) => void;
+  pane: 'worts' | 'stats';
 }
 
 type ElementFilter = 'all' | WortMonElement;
@@ -82,6 +84,7 @@ function WortMonLineCard({
   lineXp,
   onOpenModal,
 }: LineCardProps) {
+  const { t } = useI18n();
   const highestIdx = getHighestUnlockedStageIndex(line, unlockedSet);
   const hatched = highestIdx >= 0;
   const maxViewIdx = Math.max(0, highestIdx);
@@ -174,7 +177,7 @@ function WortMonLineCard({
           <span
             className={`rounded-full px-1.5 py-0.5 text-[9px] font-black ${theme.badgeBg} ${theme.badgeText}`}
           >
-            {theme.shortLabel}
+            {line.element === 'gram' ? t('dex.short.gram') : theme.shortLabel}
           </span>
         )}
       </div>
@@ -188,7 +191,7 @@ function WortMonLineCard({
               e.stopPropagation();
               stepStage(-1);
             }}
-            aria-label="Vorherige Entwicklungsstufe"
+            aria-label={t('dex.prevStage')}
             className="absolute left-0 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-slate-500 shadow-xs transition hover:bg-white hover:text-slate-800"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
@@ -197,7 +200,7 @@ function WortMonLineCard({
 
         <img
           src={creature.imagePath}
-          alt={hatched ? creature.name : 'Unbekanntes WortMon'}
+          alt={hatched ? creature.name : t('dex.unknown')}
           loading="lazy"
           className={`h-20 w-20 object-contain transition duration-200 group-hover:scale-105 ${
             hatched ? 'drop-shadow' : 'opacity-25 brightness-0'
@@ -211,7 +214,7 @@ function WortMonLineCard({
               e.stopPropagation();
               stepStage(1);
             }}
-            aria-label="Nächste Entwicklungsstufe"
+            aria-label={t('dex.nextStage')}
             className="absolute right-0 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-slate-500 shadow-xs transition hover:bg-white hover:text-slate-800"
           >
             <ChevronRight className="h-3.5 w-3.5" />
@@ -227,7 +230,7 @@ function WortMonLineCard({
       {/* Stage Dots (1..3) */}
       <div
         className="mt-1 flex items-center gap-1.5"
-        title={hatched ? `Stufe ${creature.stage} von 3` : 'Noch im Ei'}
+        title={hatched ? t('dex.stageOf', { stage: creature.stage }) : t('dex.stillEgg')}
       >
         {[0, 1, 2].map((idx) => {
           const isUnlockedStage = idx <= highestIdx;
@@ -243,7 +246,7 @@ function WortMonLineCard({
                 playTap();
                 setViewedStageIdx(idx === maxViewIdx ? null : idx);
               }}
-              aria-label={`Stufe ${idx + 1}`}
+              aria-label={t('dex.stageN', { n: idx + 1 })}
               className={`rounded-full transition-all ${
                 isViewing
                   ? `h-2 w-4 ${theme.barBg}`
@@ -271,7 +274,7 @@ function WortMonLineCard({
   );
 }
 
-export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps) {
+export function WortDexView({ pack, progress, onSelectBuddy, pane }: WortDexViewProps) {
   const { lang, t } = useI18n();
   const [elementFilter, setElementFilter] = useState<ElementFilter>('all');
   const [onlyUnlocked, setOnlyUnlocked] = useState(false);
@@ -281,6 +284,20 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
   } | null>(null);
 
   const modalTouchStartXRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!selectedModal) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedModal(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [selectedModal]);
 
   const unlockedSet = useMemo(
     () => new Set(progress.wortmon.unlockedCreatures),
@@ -321,8 +338,8 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
 
   const selectedProgress = useMemo(
     () =>
-      selectedCreature ? getCreatureProgress(selectedCreature, pack, progress) : null,
-    [selectedCreature, pack, progress]
+      selectedCreature ? getCreatureProgress(selectedCreature, pack, progress, lang) : null,
+    [selectedCreature, pack, progress, lang]
   );
 
   const selectedGuardedVocab = useMemo(
@@ -342,10 +359,9 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
 
   return (
     <div className="space-y-6">
-      {/* Top Trainer & Active Buddy Hero Card */}
+      {pane === 'worts' && (
       <section className="overflow-hidden rounded-3xl border-2 border-slate-200 bg-white shadow-sm">
-        <div className="grid gap-5 p-5 md:grid-cols-[1.2fr_1fr] md:p-6">
-          {/* Active Buddy Showcase */}
+        <div className="p-5 md:p-6">
           <div className="flex items-center gap-4">
             <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-2 border-slate-200 bg-gradient-to-br from-sky-50 via-white to-amber-50 shadow-inner sm:h-28 sm:w-28">
               {activeBuddy ? (
@@ -371,13 +387,13 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-extrabold text-indigo-700">
-                  Level {levelInfo.level} · {levelInfo.titleDe}
+                  {t(`dex.rank.${levelInfo.titleIndex}`)}
                 </span>
                 {activeBuddy && (
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${ELEMENT_META[activeBuddy.element].badgeBg} ${ELEMENT_META[activeBuddy.element].badgeText}`}
                   >
-                    Buddy: {activeBuddy.name}
+                    {t('header.buddyTitle', { name: activeBuddy.name, stage: activeBuddy.stage })}
                   </span>
                 )}
               </div>
@@ -396,33 +412,34 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                 </p>
               )}
 
-              {/* XP Bar */}
-              <div className="mt-3">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-600">
-                  <span className="flex items-center gap-1">
-                    <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
-                    {progress.wortmon.xp} XP
-                  </span>
-                  <span>
-                    {t('dex.xpTo', {
-                      have: levelInfo.xpIntoLevel,
-                      need: levelInfo.xpForNextLevel,
-                      level: levelInfo.level + 1,
-                    })}
-                  </span>
-                </div>
-                <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-sky-500 transition-all duration-500"
-                    style={{ width: `${levelInfo.progressPct}%` }}
-                  />
-                </div>
-              </div>
             </div>
           </div>
+        </div>
+      </section>
+      )}
 
-          {/* Quick Stats */}
-          <div className="grid grid-cols-3 gap-2.5 self-center">
+      {pane === 'stats' && (
+      <>
+      <section className="overflow-hidden rounded-3xl border-2 border-slate-200 bg-white p-5 shadow-sm md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-extrabold text-indigo-700">
+            Level {levelInfo.level} · {t(`dex.rank.${levelInfo.titleIndex}`)}
+          </span>
+          <span className="text-xs font-bold text-slate-500">
+            {t('dex.xpTo', {
+              have: levelInfo.xpIntoLevel,
+              need: levelInfo.xpForNextLevel,
+              level: levelInfo.level + 1,
+            })}
+          </span>
+        </div>
+        <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-sky-500 transition-all duration-500"
+            style={{ width: `${levelInfo.progressPct}%` }}
+          />
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-2.5">
             <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3 text-center">
               <Coins className="mx-auto h-5 w-5 text-amber-500" />
               <div className="mt-1 text-lg font-black text-slate-900">
@@ -445,7 +462,6 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
               <div className="text-[11px] font-bold text-emerald-800">{t('dex.badges')}</div>
             </div>
           </div>
-        </div>
       </section>
 
       {/* Element Egg Incubators */}
@@ -469,7 +485,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/85 shadow-sm">
                     <img
                       src={status.egg.imagePath}
-                      alt={status.egg.name}
+                      alt={t(`dex.egg.${status.egg.element}`)}
                       className={`h-12 w-12 object-contain ${
                         !status.allHatched && status.progressPct >= 75 ? 'animate-bounce' : ''
                       }`}
@@ -477,10 +493,13 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-black text-slate-900">
-                      {status.egg.name}
+                      {t(`dex.egg.${status.egg.element}`)}
                     </div>
                     <div className="text-[11px] font-bold text-slate-600">
-                      {status.hatchedCount} / {status.totalCount} geschlüpft
+                      {t('dex.hatchedCount', {
+                        have: status.hatchedCount,
+                        total: status.totalCount,
+                      })}
                     </div>
                   </div>
                 </div>
@@ -488,7 +507,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                 <div className="mt-3">
                   <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
                     <span>
-                      {status.allHatched ? 'Alle geschlüpft!' : 'Zufälliges WortMon'}
+                      {status.allHatched ? t('dex.allHatched') : t('dex.randomMon')}
                     </span>
                     <span className="tabular-nums">
                       {status.allHatched
@@ -511,7 +530,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
 
       {/* Gym Badges / Orden */}
       <section className="rounded-3xl border-2 border-slate-200 bg-white p-5 shadow-sm">
-        <h3 className="text-base font-black text-slate-900">Prüfungs-Orden &amp; Trophäen</h3>
+        <h3 className="text-base font-black text-slate-900">{t('dex.badgesTitle')}</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {WORTMON_BADGES.map((badge) => {
             const earned = earnedBadgesSet.has(badge.id);
@@ -527,7 +546,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white/90 shadow-sm">
                   <img
                     src={badge.imagePath}
-                    alt={badge.name}
+                    alt={t(`dex.badge.${badge.id.replace('badge-', '')}.name`)}
                     className={`h-12 w-12 object-contain transition ${
                       earned ? '' : 'opacity-25 brightness-0'
                     }`}
@@ -536,14 +555,14 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="truncate text-sm font-black text-slate-900">
-                      {badge.name}
+                      {t(`dex.badge.${badge.id.replace('badge-', '')}.name`)}
                     </span>
                     {earned && (
                       <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                     )}
                   </div>
                   <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
-                    {badge.descriptionDe}
+                    {t(`dex.badge.${badge.id.replace('badge-', '')}.desc`)}
                   </p>
                 </div>
               </div>
@@ -551,18 +570,21 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
           })}
         </div>
       </section>
+      </>
+      )}
 
       {/* Wort-Dex Filter & 1-Slot-Per-WortMon Grid */}
+      {pane === 'worts' && (
       <section className="rounded-3xl border-2 border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-2">
             {(
               [
-                { id: 'all', label: `Alle (${totalLines})` },
-                { id: 'der', label: 'der · Blau' },
-                { id: 'die', label: 'die · Rot' },
-                { id: 'das', label: 'das · Grün' },
-                { id: 'gram', label: 'Grammatik · Gold' },
+                { id: 'all', label: t('dex.filterAll', { n: totalLines }) },
+                { id: 'der', label: t('dex.filterDer') },
+                { id: 'die', label: t('dex.filterDie') },
+                { id: 'das', label: t('dex.filterDas') },
+                { id: 'gram', label: t('dex.filterGram') },
               ] as { id: ElementFilter; label: string }[]
             ).map((tab) => {
               const active = elementFilter === tab.id;
@@ -593,17 +615,17 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
               onChange={(e) => setOnlyUnlocked(e.target.checked)}
               className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
             />
-            Nur Freigeschaltete ({hatchedLineCount})
+            {t('dex.onlyUnlocked', { n: hatchedLineCount })}
           </label>
         </div>
 
         {filteredLines.length === 0 ? (
           <div className="mt-6 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 py-10 text-center">
             <p className="text-sm font-bold text-slate-600">
-              In dieser Kategorie hast du noch keine WortMons freigeschaltet.
+              {t('dex.emptyTitle')}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Deaktiviere den Filter oder spiele eine Runde, um dein erstes Ei auszubrüten!
+              {t('dex.emptyBody')}
             </p>
           </div>
         ) : (
@@ -623,15 +645,19 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
           </div>
         )}
       </section>
+      )}
 
-      {/* Wort-Dex Swipeable Evolution Detail Modal */}
-      {selectedModal && selectedCreature && selectedProgress && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
-          onClick={() => setSelectedModal(null)}
-        >
+      {/* Wort-Dex detail dialog: portaled so it stays in the viewport */}
+      {selectedModal && selectedCreature && selectedProgress && createPortal(
+        <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden p-4">
           <div
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border-2 border-white bg-white shadow-2xl"
+            className="absolute inset-0 bg-slate-950/65 backdrop-blur-sm"
+            onClick={() => setSelectedModal(null)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="relative z-10 max-h-full w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl border-2 border-white bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {(() => {
@@ -643,21 +669,21 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
               return (
                 <>
                   {/* Modal Header */}
-                  <div className={`bg-gradient-to-r ${theme.gradientBg} px-5 py-4 text-white`}>
+                  <div className={`sticky top-0 z-10 bg-gradient-to-r ${theme.gradientBg} px-5 py-4 text-white`}>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-extrabold">
                           #{String(line.lineDexNumber).padStart(2, '0')}
                         </span>
                         <span className="text-xs font-extrabold uppercase tracking-wider">
-                          {theme.labelDe} · Stufe {selectedCreature.stage} / 3
+                          {t(`dex.element.${selectedCreature.element}`)} · {t('dex.stageSlash', { stage: selectedCreature.stage })}
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => setSelectedModal(null)}
                         className="rounded-full bg-white/20 p-1.5 text-white transition hover:bg-white/30 cursor-pointer"
-                        aria-label="Schließen"
+                        aria-label={t('dash.close')}
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -688,7 +714,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                           playTap();
                           shiftModalStage(-1);
                         }}
-                        aria-label="Vorherige Stufe"
+                        aria-label={t('dex.prevStage')}
                         className="absolute left-0 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-600 shadow-sm transition hover:bg-white hover:text-slate-900 cursor-pointer"
                       >
                         <ChevronLeft className="h-5 w-5" />
@@ -697,7 +723,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                       <div className="flex h-44 w-44 items-center justify-center rounded-full bg-white/90 shadow-inner ring-4 ring-white">
                         <img
                           src={selectedCreature.imagePath}
-                          alt={unlocked ? selectedCreature.name : 'Unbekanntes WortMon'}
+                          alt={unlocked ? selectedCreature.name : t('dex.unknown')}
                           className={`h-36 w-36 object-contain transition-all duration-200 ${
                             unlocked ? 'drop-shadow-lg' : 'opacity-25 brightness-0'
                           }`}
@@ -710,7 +736,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                           playTap();
                           shiftModalStage(1);
                         }}
-                        aria-label="Nächste Stufe"
+                        aria-label={t('dex.nextStage')}
                         className="absolute right-0 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-600 shadow-sm transition hover:bg-white hover:text-slate-900 cursor-pointer"
                       >
                         <ChevronRight className="h-5 w-5" />
@@ -739,19 +765,19 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                             }`}
                           >
                             {!stUnlocked && <Lock className="h-3 w-3" />}
-                            <span>Stufe {st.stage}</span>
+                            <span>{t('dex.stageN', { n: st.stage })}</span>
                           </button>
                         );
                       })}
                     </div>
 
                     <h3 className="mt-3 text-2xl font-black text-slate-900">
-                      {unlocked ? selectedCreature.name : '??? (Noch gesperrt)'}
+                      {unlocked ? selectedCreature.name : t('dex.lockedName')}
                     </h3>
                     <p className="mt-1.5 max-w-sm text-sm text-slate-600">
                       {unlocked
-                        ? selectedCreature.descriptionDe
-                        : 'Wische nach links oder rechts für andere Stufen — schalte diese Stufe frei, um sie zu enthüllen!'}
+                        ? creatureDescription(selectedCreature, lang)
+                        : t('dex.lockedHint')}
                     </p>
 
                     {/* Active Buddy Button */}
@@ -766,7 +792,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                         className={`mt-4 inline-flex items-center gap-2 rounded-2xl border-b-4 px-5 py-2.5 text-sm font-extrabold text-white transition active:translate-y-0.5 active:border-b-0 disabled:opacity-75 cursor-pointer ${theme.buttonBg}`}
                       >
                         <Star className="h-4 w-4 fill-current" />
-                        {isBuddy ? 'Aktiver Buddy (2× Evo-XP)' : 'Als Aktiver Buddy wählen'}
+                        {isBuddy ? t('dex.buddyActive') : t('dex.buddyPick')}
                       </button>
                     )}
                   </div>
@@ -778,11 +804,11 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                       <div className="flex items-center justify-between text-xs font-extrabold text-slate-700">
                         <span>
                           {selectedCreature.stage === 1
-                            ? 'Schlüpf-Bedingung'
-                            : 'Entwicklungs-Fortschritt'}
+                            ? t('dex.hatchRule')
+                            : t('dex.evoProgress')}
                         </span>
                         <span className={unlocked ? 'text-emerald-600' : 'text-indigo-600'}>
-                          {unlocked ? 'Freigeschaltet!' : `${selectedProgress.currentPct} %`}
+                          {unlocked ? t('dex.unlockedBang') : `${selectedProgress.currentPct} %`}
                         </span>
                       </div>
                       <p className="mt-1 text-xs font-semibold text-slate-600">
@@ -799,7 +825,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                       <div className="mt-1.5 text-[11px] font-bold text-slate-500">
                         {selectedProgress.progressText}
                         {!selectedProgress.prerequisiteMet && selectedCreature.stage > 1
-                          ? ' · Vorherige Stufe muss zuerst freigeschaltet werden'
+                          ? ` · ${t('dex.needPrev')}`
                           : ''}
                       </div>
                     </div>
@@ -808,7 +834,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                     {selectedGuardedVocab.length > 0 && (
                       <div>
                         <div className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                          Beschützte Wörter in diesem Paket
+                          {t('dex.guardedWords')}
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {selectedGuardedVocab.map((word) => {
@@ -825,7 +851,7 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                                     ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                                 }`}
-                                title={`Anhören: ${word.deFull} (${word.es})`}
+                                title={t('dex.listen', { de: word.deFull, es: word.es })}
                               >
                                 <Volume2 className="h-3 w-3 opacity-70" />
                                 <span>{word.deFull}</span>
@@ -840,7 +866,8 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
               );
             })()}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
