@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Crosshair, Sparkles, Volume2 } from 'lucide-react';
 import type { MinigameProps, WortMonElement } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
-import { inferQuestionElement, normalizeText, shuffleArray } from '../../utils/grading';
+import { inferQuestionElement, normalizeText, shuffleArray, takeRound } from '../../utils/grading';
 import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
@@ -12,6 +12,7 @@ import {
   GameHeader,
   GameSummaryCard,
   SpeakButton,
+  useFreshDeck,
   vocabToElement,
 } from './vocabShared';
 
@@ -86,7 +87,7 @@ function buildClozeRounds(pack: MinigameProps['pack']): ClozeRound[] {
 
   // Fallback to vocabulary bank if pack has no cloze/fill_blank questions
   if (rounds.length === 0 && pack.vocabulary.length >= 4) {
-    const selected = shuffleArray(pack.vocabulary).slice(0, 12);
+    const selected = shuffleArray(pack.vocabulary);
     for (const v of selected) {
       const distractors = shuffleArray(
         pack.vocabulary.filter(
@@ -109,7 +110,7 @@ function buildClozeRounds(pack: MinigameProps['pack']): ClozeRound[] {
     }
   }
 
-  return shuffleArray(rounds);
+  return rounds;
 }
 
 function fillBlankSentence(sentence: string, word: string): string {
@@ -128,7 +129,19 @@ export function LueckenKanoneGame({
 }: MinigameProps) {
   const { t } = useI18n();
   const [seed, setSeed] = useState(0);
-  const rounds = useMemo(() => buildClozeRounds(pack), [pack, seed]);
+  const wordKey = pack.vocabulary.map((word) => word.id).join('|');
+  const rounds = useFreshDeck(
+    wordKey,
+    (recentIds) => {
+      const all = buildClozeRounds(pack);
+      return {
+        items: takeRound(all, recentIds, (round) => round.id, 12, 20),
+        bankSize: all.length,
+      };
+    },
+    [pack, seed, wordKey],
+    (round) => round.id
+  );
 
   const [index, setIndex] = useState(0);
   const [poppedWrong, setPoppedWrong] = useState<string[]>([]);

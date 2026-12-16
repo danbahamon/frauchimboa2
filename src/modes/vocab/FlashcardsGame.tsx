@@ -11,7 +11,7 @@ import {
 import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeVocabItem } from '../../types/practicePack';
-import { shuffleArray } from '../../utils/grading';
+import { rememberRound, shuffleArray } from '../../utils/grading';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { loadPackProgress } from '../../utils/storage';
 import { speakGerman } from '../../utils/tts';
@@ -28,15 +28,19 @@ import {
 type ScopeFilter = 'all' | 'inTest' | 'bonus';
 
 const ROUND_SIZE = 15;
+const PLAY_ALL_UP_TO = 20;
 
 function pickRound(
   vocab: PracticeVocabItem[],
-  boxes: Record<string, 1 | 2 | 3 | 4>
+  boxes: Record<string, 1 | 2 | 3 | 4>,
+  recentIds: ReadonlySet<string>
 ): PracticeVocabItem[] {
-  const ranked = shuffleArray(vocab).sort(
-    (a, b) => (boxes[a.id] ?? 1) - (boxes[b.id] ?? 1)
-  );
-  return ranked.slice(0, ROUND_SIZE);
+  const byBox = (list: PracticeVocabItem[]) =>
+    shuffleArray(list).sort((a, b) => (boxes[a.id] ?? 1) - (boxes[b.id] ?? 1));
+  const fresh = byBox(vocab.filter((item) => !recentIds.has(item.id)));
+  const recycled = byBox(vocab.filter((item) => recentIds.has(item.id)));
+  const target = vocab.length <= PLAY_ALL_UP_TO ? vocab.length : Math.min(ROUND_SIZE, vocab.length);
+  return [...fresh, ...recycled].slice(0, target);
 }
 
 const BOX_COLORS: Record<number, string> = {
@@ -88,9 +92,17 @@ export function FlashcardsGame({
   }, [categoryFilter, pack.vocabulary, scope]);
 
   const vocabKey = filteredVocab.map((v) => v.id).join('|');
-  const [queue, setQueue] = useState<PracticeVocabItem[]>(() =>
-    pickRound(filteredVocab, boxes)
-  );
+  const recentIdsRef = useRef(new Set<string>());
+  const seenKeyRef = useRef(vocabKey);
+  const [dealId, setDealId] = useState(0);
+  const round = useMemo(() => {
+    if (seenKeyRef.current !== vocabKey) {
+      seenKeyRef.current = vocabKey;
+      recentIdsRef.current = new Set();
+    }
+    return pickRound(filteredVocab, boxesRef.current, recentIdsRef.current);
+  }, [dealId, filteredVocab, vocabKey]);
+  const [queue, setQueue] = useState<PracticeVocabItem[]>(round);
   const [flipped, setFlipped] = useState(false);
   const [combo, setCombo] = useState(0);
   const [bestCombo, setBestCombo] = useState(0);
@@ -105,7 +117,11 @@ export function FlashcardsGame({
 
   // One short round. Missed cards are saved for later and are not put back in this queue.
   useEffect(() => {
-    const round = pickRound(filteredVocab, boxesRef.current);
+    rememberRound(
+      recentIdsRef.current,
+      round.map((item) => item.id),
+      filteredVocab.length
+    );
     setQueue(round);
     setFlipped(false);
     setCombo(0);
@@ -114,9 +130,7 @@ export function FlashcardsGame({
     setFinished(false);
     sessionCompletedRef.current = false;
     cardStartRef.current = Date.now();
-    // vocabKey is the stable identity of the filtered bank.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vocabKey]);
+  }, [filteredVocab.length, round]);
 
   const currentCard = queue[0];
 
@@ -232,7 +246,7 @@ export function FlashcardsGame({
     sessionCompletedRef.current = false;
     startTimeRef.current = Date.now();
     cardStartRef.current = Date.now();
-    setQueue(pickRound(filteredVocab, boxesRef.current));
+    setDealId((id) => id + 1);
     setFlipped(false);
     setCombo(0);
     setBestCombo(0);
@@ -281,7 +295,7 @@ export function FlashcardsGame({
         combo={combo}
         onBack={onBack}
         currentStep={reviewedCount}
-        totalSteps={Math.max(Math.min(filteredVocab.length, ROUND_SIZE), 1)}
+        totalSteps={Math.max(reviewedCount + queue.length, 1)}
         progressGradient="from-emerald-400 to-teal-500"
         rightSlot={
           <div className="flex items-center gap-2">

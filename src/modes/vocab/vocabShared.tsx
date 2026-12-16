@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import {
   ArrowLeft,
   Flame,
@@ -11,8 +11,49 @@ import type { PracticeVocabItem } from '../../types/practicePack';
 import type { ActiveBuddyInfo, WortMonElement } from '../../types/minigame';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
 import { useI18n } from '../../i18n';
+import { rememberRound } from '../../utils/grading';
 import { playTap } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
+
+/**
+ * Builds one round from a word bank. `resetKey` (the active word list) clears
+ * memory when the topic changes. Replay prefers words that were not just used.
+ * `deps` must include every value `build` reads, including `resetKey`.
+ */
+export function useFreshDeck<T>(
+  resetKey: string,
+  build: (recentIds: ReadonlySet<string>) => { items: T[]; bankSize: number },
+  deps: readonly unknown[],
+  getId: (item: T) => string
+): T[] {
+  const recentRef = useRef(new Set<string>());
+  const resetRef = useRef(resetKey);
+  const bankSizeRef = useRef(0);
+  const getIdRef = useRef(getId);
+  getIdRef.current = getId;
+
+  const deck = useMemo(() => {
+    if (resetRef.current !== resetKey) {
+      resetRef.current = resetKey;
+      recentRef.current = new Set();
+    }
+    const built = build(recentRef.current);
+    bankSizeRef.current = built.bankSize;
+    return built.items;
+    // `build` is re-read whenever `deps` change; callers list those inputs there.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey, ...deps]);
+
+  useEffect(() => {
+    rememberRound(
+      recentRef.current,
+      deck.map((item) => getIdRef.current(item)),
+      bankSizeRef.current
+    );
+  }, [deck]);
+
+  return deck;
+}
 
 export interface GrammarColorTheme {
   label: string;

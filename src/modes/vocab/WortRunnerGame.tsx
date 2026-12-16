@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FastForward, Heart, Pause, Play, Sparkles, Zap } from 'lucide-react';
 import type { MinigameProps } from '../../types/minigame';
 import type { WortMonElement } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
-import { shuffleArray } from '../../utils/grading';
+import { shuffleArray, takeRound } from '../../utils/grading';
 import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
@@ -12,6 +12,7 @@ import {
   fitWordClass,
   GameHeader,
   GameSummaryCard,
+  useFreshDeck,
   vocabToElement,
 } from './vocabShared';
 
@@ -82,7 +83,6 @@ function buildRunnerRounds(
   const sortedVocab = shuffleArray(pack.vocabulary);
 
   for (const vocab of sortedVocab) {
-    if (rounds.length >= ROUND_SIZE) break;
     const prompt = direction === 'es_to_de' ? vocab.es : vocab.deFull;
     const correctLabel = direction === 'es_to_de' ? vocab.deFull : vocab.es;
     const key = prompt.toLowerCase();
@@ -115,7 +115,7 @@ function buildRunnerRounds(
     });
   }
 
-  return shuffleArray(rounds).slice(0, ROUND_SIZE);
+  return rounds;
 }
 
 export function WortRunnerGame({
@@ -128,9 +128,18 @@ export function WortRunnerGame({
   const { t } = useI18n();
   const [direction, setDirection] = useState<'es_to_de' | 'de_to_es'>('es_to_de');
   const [seed, setSeed] = useState(0);
-  const rounds = useMemo(
-    () => buildRunnerRounds(pack, direction),
-    [pack, direction, seed]
+  const wordKey = `${direction}:${pack.vocabulary.map((word) => word.id).join('|')}`;
+  const rounds = useFreshDeck(
+    wordKey,
+    (recentIds) => {
+      const all = buildRunnerRounds(pack, direction);
+      return {
+        items: takeRound(all, recentIds, (round) => round.id, ROUND_SIZE, 20),
+        bankSize: all.length,
+      };
+    },
+    [pack, direction, seed, wordKey],
+    (round) => round.id
   );
 
   const [index, setIndex] = useState(0);

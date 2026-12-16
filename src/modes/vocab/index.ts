@@ -65,7 +65,13 @@ export const VOCAB_MINIGAMES: VocabMinigameEntry[] = [
     isAvailable: (pack) =>
       hasQuestionType(pack, 'article_plural') ||
       pack.vocabulary.some(
-        (v) => v.article === 'der' || v.article === 'die' || v.article === 'das'
+        (v) =>
+          v.kind === 'noun' &&
+          (v.article === 'der' ||
+            v.article === 'die' ||
+            v.article === 'das' ||
+            v.article === 'die (Pl.)' ||
+            !v.article)
       ),
   },
   {
@@ -109,7 +115,7 @@ export const VOCAB_MINIGAMES: VocabMinigameEntry[] = [
     description:
       'Errate deutsche Vokabeln mit spanischem Hinweis, Umlauten und Farb-Feedback!',
     accent: 'bg-emerald-50 border-emerald-200 text-emerald-900',
-    badgeText: '4–9 Buchstaben',
+    badgeText: '4–12 Buchstaben',
     component: WortleGame,
     isAvailable: (pack) =>
       pack.vocabulary.some((v) => {
@@ -118,7 +124,7 @@ export const VOCAB_MINIGAMES: VocabMinigameEntry[] = [
           .replace(/\([^)]*\)/g, '')
           .trim()
           .toLocaleLowerCase('de-DE');
-        return core.length >= 4 && core.length <= 9 && /^[a-zäöüß]+$/.test(core);
+        return core.length >= 4 && core.length <= 12 && /^[a-zäöüß]+$/.test(core);
       }),
   },
   {

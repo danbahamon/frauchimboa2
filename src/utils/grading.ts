@@ -49,6 +49,38 @@ export function shuffleArray<T>(items: T[]): T[] {
   return copy;
 }
 
+/**
+ * A short topic is played in full. A long bank is a slice, with unseen items first
+ * so the next round is not the same handful of words.
+ */
+export function takeRound<T>(
+  items: T[],
+  recentIds: ReadonlySet<string>,
+  getId: (item: T) => string,
+  roundSize: number,
+  playAllUpTo = 20
+): T[] {
+  if (items.length === 0) return [];
+  const target =
+    items.length <= playAllUpTo ? items.length : Math.min(roundSize, items.length);
+  const fresh = shuffleArray(items.filter((item) => !recentIds.has(getId(item))));
+  const recycled = shuffleArray(items.filter((item) => recentIds.has(getId(item))));
+  return [...fresh, ...recycled].slice(0, target);
+}
+
+/** Remember this round. Once the whole bank has been seen, keep only this round as recent. */
+export function rememberRound(recentIds: Set<string>, ids: string[], bankSize: number) {
+  if (bankSize <= 0 || ids.length === 0) return;
+  const covered = new Set(recentIds);
+  for (const id of ids) covered.add(id);
+  if (covered.size >= bankSize) {
+    recentIds.clear();
+    for (const id of ids) recentIds.add(id);
+    return;
+  }
+  for (const id of ids) recentIds.add(id);
+}
+
 export function inferQuestionElement(
   question: PracticeQuestion,
   pack: PracticePack

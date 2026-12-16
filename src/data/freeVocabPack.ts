@@ -48,6 +48,56 @@ export function isFreeVocabPack(pack: PracticePack | null | undefined): boolean 
   return pack?.id === FREE_VOCAB_PACK_ID;
 }
 
+/** Fill a topic up to the full A2 list when a pack only stored a few of its words. */
+export function mergeTopicVocabulary(
+  vocabulary: PracticeVocabItem[],
+  category: string
+): PracticeVocabItem[] {
+  const extras = ALL_FREE_A2_VOCAB.filter((word) => word.category === category);
+  if (extras.length === 0) return vocabulary;
+  const seenIds = new Set(vocabulary.map((word) => word.id));
+  const seenDe = new Set(vocabulary.map((word) => word.de.trim().toLocaleLowerCase('de-DE')));
+  const merged = [...vocabulary];
+  let added = false;
+  for (const word of extras) {
+    const key = word.de.trim().toLocaleLowerCase('de-DE');
+    if (seenIds.has(word.id) || seenDe.has(key)) continue;
+    merged.push(word);
+    seenIds.add(word.id);
+    seenDe.add(key);
+    added = true;
+  }
+  return added ? merged : vocabulary;
+}
+
+/** Keep only questions that belong entirely to the active word list. */
+export function focusPackOnVocabulary(
+  pack: PracticePack,
+  vocabulary: PracticeVocabItem[]
+): PracticePack {
+  if (vocabulary === pack.vocabulary) return pack;
+  const ids = new Set(vocabulary.map((word) => word.id));
+  const categories = new Set(vocabulary.map((word) => word.category));
+  const sections = pack.sections
+    .map((section) => ({
+      ...section,
+      questions: section.questions.filter((question) => {
+        const vocabIds = question.tags.vocabIds ?? [];
+        if (vocabIds.length > 0) return vocabIds.every((id) => ids.has(id));
+        const cats = question.tags.vocabCategories ?? [];
+        return cats.length > 0 && cats.every((cat) => categories.has(cat));
+      }),
+    }))
+    .filter((section) => section.questions.length > 0);
+
+  return {
+    ...pack,
+    vocabulary,
+    sections,
+    questionCount: sections.reduce((sum, section) => sum + section.questions.length, 0),
+  };
+}
+
 export function buildFreeVocabPack(
   category: VocabCategoryId = 'all',
   lang: UiLang = 'es'

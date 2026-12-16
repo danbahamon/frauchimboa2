@@ -3,7 +3,7 @@ import type { MinigameProps } from '../../types/minigame';
 import type { PracticeVocabItem } from '../../types/practicePack';
 import { UmlautBar } from '../../components/UmlautBar';
 import { useI18n } from '../../i18n';
-import { matchesAcceptedAnswer, normalizeText, shuffleArray } from '../../utils/grading';
+import { matchesAcceptedAnswer, normalizeText, takeRound } from '../../utils/grading';
 import { playBoom, playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
@@ -13,10 +13,12 @@ import {
   GameSummaryCard,
   getArticleTheme,
   SpeakButton,
+  useFreshDeck,
   vocabToElement,
 } from './vocabShared';
 
 const ROUND_SIZE = 8;
+const PLAY_ALL_UP_TO = 20;
 const MIN_FUSE_MS = 6500;
 const FUSE_STEP_MS = 2500;
 const MISS_BURN_MS = 1800;
@@ -61,16 +63,21 @@ function isCorrect(input: string, vocab: PracticeVocabItem): boolean {
   return matchesAcceptedAnswer(input, acceptedForms(vocab));
 }
 
-function buildQueue(pack: MinigameProps['pack']): FuseCard[] {
+function buildQueue(
+  pack: MinigameProps['pack'],
+  recentIds: ReadonlySet<string>
+): { items: FuseCard[]; bankSize: number } {
   const usable = pack.vocabulary.filter((v) => v.de.trim() && v.es.trim());
-  return shuffleArray(usable)
-    .slice(0, ROUND_SIZE)
-    .map((vocab, index) => ({
+  const picked = takeRound(usable, recentIds, (vocab) => vocab.id, ROUND_SIZE, PLAY_ALL_UP_TO);
+  return {
+    bankSize: usable.length,
+    items: picked.map((vocab, index) => ({
       key: `${vocab.id}-0-${index}`,
       vocab,
       fuseMs: fuseFor(vocab),
       blows: 0,
-    }));
+    })),
+  };
 }
 
 export function ZuendschnurGame({
@@ -81,7 +88,15 @@ export function ZuendschnurGame({
   onBack,
 }: MinigameProps) {
   const { t, lang } = useI18n();
-  const [queue, setQueue] = useState<FuseCard[]>(() => buildQueue(pack));
+  const [roundToken, setRoundToken] = useState(0);
+  const wordKey = pack.vocabulary.map((word) => word.id).join('|');
+  const dealt = useFreshDeck(
+    wordKey,
+    (recentIds) => buildQueue(pack, recentIds),
+    [pack, roundToken, wordKey],
+    (card) => card.vocab.id
+  );
+  const [queue, setQueue] = useState<FuseCard[]>(dealt);
   const [remainingMs, setRemainingMs] = useState(() => queue[0]?.fuseMs ?? 0);
   const [phase, setPhase] = useState<Phase>('burning');
   const [draft, setDraft] = useState('');
@@ -333,13 +348,22 @@ export function ZuendschnurGame({
     });
   };
 
+  const loadedStampRef = useRef<string | null>(null);
+  useEffect(() => {
+    const stamp = `${wordKey}:${roundToken}`;
+    if (loadedStampRef.current === stamp) return;
+    const isFirstLoad = loadedStampRef.current === null;
+    loadedStampRef.current = stamp;
+    roundSizeRef.current = dealt.length;
+    if (isFirstLoad) return;
+    beginCard(dealt);
+  }, [beginCard, dealt, roundToken, wordKey]);
+
   const handleRestart = () => {
     clearWait();
-    const next = buildQueue(packRef.current);
     sessionDoneRef.current = false;
     finishedRef.current = false;
     resolvingRef.current = false;
-    roundSizeRef.current = next.length;
     comboRef.current = 0;
     bestRef.current = 0;
     defusedRef.current = 0;
@@ -353,7 +377,7 @@ export function ZuendschnurGame({
     setXpEarned(0);
     setShowBonus(false);
     setFinished(false);
-    beginCard(next);
+    setRoundToken((token) => token + 1);
   };
 
   if (roundSizeRef.current === 0) {

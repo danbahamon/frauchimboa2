@@ -2,19 +2,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Heart, Pause, Play, Volume2, Zap } from 'lucide-react';
 import type { MinigameProps } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
-import { shuffleArray } from '../../utils/grading';
 import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
+import { takeRound } from '../../utils/grading';
 import {
   EmptyDataFallback,
   fitWordClass,
   GameHeader,
   GameSummaryCard,
   getArticleTheme,
+  useFreshDeck,
 } from './vocabShared';
 
-type ArticleChoice = 'der' | 'die' | 'das';
+type ArticleChoice = 'der' | 'die' | 'das' | 'none';
 
 interface FallingNounItem {
   id: string;
@@ -26,65 +27,90 @@ interface FallingNounItem {
   inTest: boolean;
 }
 
-const LANES: { article: ArticleChoice; keyHint: string; label: string }[] = [
-  { article: 'der', keyHint: '← / 1', label: 'Maskulin' },
-  { article: 'die', keyHint: '↓ / 2', label: 'Feminin' },
-  { article: 'das', keyHint: '→ / 3', label: 'Neutrum' },
+interface LaneDef {
+  article: ArticleChoice;
+  keyHint: string;
+  labelKey: 'common.laneM' | 'common.laneF' | 'common.laneN' | 'common.laneNone';
+}
+
+const CORE_LANES: LaneDef[] = [
+  { article: 'der', keyHint: '← / 1', labelKey: 'common.laneM' },
+  { article: 'die', keyHint: '↓ / 2', labelKey: 'common.laneF' },
+  { article: 'das', keyHint: '→ / 3', labelKey: 'common.laneN' },
 ];
 
+const NONE_LANE: LaneDef = {
+  article: 'none',
+  keyHint: '↑ / 4',
+  labelKey: 'common.laneNone',
+};
+
 const ROUND_SIZE = 15;
+const PLAY_ALL_UP_TO = 20;
 const MAX_LIVES = 3;
 
-function buildNounPool(
-  pack: MinigameProps['pack'],
-  recentIds: Set<string>
-): FallingNounItem[] {
+function normalizeArticle(raw: string | undefined): ArticleChoice | null {
+  const art = (raw ?? '').trim().toLowerCase();
+  if (art === 'der') return 'der';
+  if (art === 'die' || art === 'die (pl.)') return 'die';
+  if (art === 'das') return 'das';
+  return null;
+}
+
+function answerPhrase(article: ArticleChoice, noun: string, noArticleLabel: string): string {
+  return article === 'none' ? `${noArticleLabel} ${noun}` : `${article} ${noun}`;
+}
+
+function collectNouns(pack: MinigameProps['pack']): FallingNounItem[] {
   const seen = new Set<string>();
   const items: FallingNounItem[] = [];
 
   for (const { question } of flattenQuestions(pack)) {
-    if (question.interactive.type === 'article_plural') {
-      const art = question.interactive.article.trim().toLowerCase();
-      if (art === 'der' || art === 'die' || art === 'das') {
-        const key = question.interactive.noun.trim().toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          items.push({
-            id: `q_${question.id}`,
-            noun: question.interactive.noun.trim(),
-            article: art,
-            es: question.interactive.es,
-            questionId: question.id,
-            vocabId: question.tags.vocabIds[0],
-            inTest: true,
-          });
-        }
-      }
-    }
+    if (question.interactive.type !== 'article_plural') continue;
+    const article = normalizeArticle(question.interactive.article);
+    const noun = question.interactive.noun.trim();
+    const key = noun.toLowerCase();
+    if (!article || !noun || seen.has(key)) continue;
+    seen.add(key);
+    items.push({
+      id: `q_${question.id}`,
+      noun,
+      article,
+      es: question.interactive.es,
+      questionId: question.id,
+      vocabId: question.tags.vocabIds[0],
+      inTest: true,
+    });
   }
 
   for (const vocab of pack.vocabulary) {
-    if (vocab.article === 'der' || vocab.article === 'die' || vocab.article === 'das') {
-      const noun = vocab.de.replace(/^(der|die|das)\s+/i, '').trim();
-      const key = noun.toLowerCase();
-      if (noun && !seen.has(key)) {
-        seen.add(key);
-        items.push({
-          id: `v_${vocab.id}`,
-          noun,
-          article: vocab.article,
-          es: vocab.es,
-          vocabId: vocab.id,
-          inTest: vocab.inTest,
-        });
-      }
-    }
+    if (vocab.kind !== 'noun') continue;
+    const noun = vocab.de.replace(/^(der|die|das)\s+/i, '').trim();
+    const key = noun.toLowerCase();
+    if (!noun || seen.has(key)) continue;
+    seen.add(key);
+    items.push({
+      id: `v_${vocab.id}`,
+      noun,
+      article: normalizeArticle(vocab.article) ?? 'none',
+      es: vocab.es,
+      vocabId: vocab.id,
+      inTest: vocab.inTest,
+    });
   }
 
-  // Prioritize words not seen in recent rounds, then shuffle the full active bank
-  const fresh = shuffleArray(items.filter((i) => !recentIds.has(i.id)));
-  const recycled = shuffleArray(items.filter((i) => recentIds.has(i.id)));
-  return [...fresh, ...recycled].slice(0, ROUND_SIZE);
+  return items;
+}
+
+function buildNounPool(
+  pack: MinigameProps['pack'],
+  recentIds: ReadonlySet<string>
+): { items: FallingNounItem[]; bankSize: number } {
+  const nouns = collectNouns(pack);
+  return {
+    items: takeRound(nouns, recentIds, (item) => item.id, ROUND_SIZE, PLAY_ALL_UP_TO),
+    bankSize: nouns.length,
+  };
 }
 
 export function ArtikelFallGame({
@@ -96,22 +122,20 @@ export function ArtikelFallGame({
 }: MinigameProps) {
   const { t } = useI18n();
   const [seed, setSeed] = useState(0);
-  const recentIdsRef = useRef<Set<string>>(new Set());
-  const deck = useMemo(() => {
-    const picked = buildNounPool(pack, recentIdsRef.current);
-    // Keep memory of up to 45 recently played words before resetting cycle
-    if (recentIdsRef.current.size >= 45) {
-      recentIdsRef.current.clear();
-    }
-    for (const item of picked) {
-      recentIdsRef.current.add(item.id);
-    }
-    return picked;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pack, seed]);
+  const wordKey = pack.vocabulary.map((word) => word.id).join('|');
+  const deck = useFreshDeck(
+    wordKey,
+    (recentIds) => buildNounPool(pack, recentIds),
+    [pack, seed, wordKey],
+    (item) => item.id
+  );
+  const lanes = useMemo(
+    () => (deck.some((item) => item.article === 'none') ? [...CORE_LANES, NONE_LANE] : CORE_LANES),
+    [deck]
+  );
 
   const [index, setIndex] = useState(0);
-  const [lane, setLane] = useState<0 | 1 | 2>(1);
+  const [lane, setLane] = useState(1);
   const [dropY, setDropY] = useState(0);
   const [lives, setLives] = useState(MAX_LIVES);
   const [combo, setCombo] = useState(0);
@@ -132,7 +156,7 @@ export function ArtikelFallGame({
   const startTimeRef = useRef(Date.now());
   const itemStartRef = useRef(Date.now());
   const dropYRef = useRef(0);
-  const laneRef = useRef<0 | 1 | 2>(1);
+  const laneRef = useRef(1);
   const resolvingRef = useRef(false);
   const sessionCompletedRef = useRef(false);
 
@@ -158,11 +182,12 @@ export function ArtikelFallGame({
   );
 
   const resolveDrop = useCallback(
-    (targetLane: 0 | 1 | 2) => {
+    (targetLane: number) => {
       if (resolvingRef.current || finished || !currentItem) return;
+      if (targetLane < 0 || targetLane >= lanes.length) return;
       resolvingRef.current = true;
 
-      const chosenArticle = LANES[targetLane].article;
+      const chosenArticle = lanes[targetLane].article;
       const isCorrect = chosenArticle === currentItem.article;
       const nextCorrect = correctCount + (isCorrect ? 1 : 0);
       const nextAnswered = answeredCount + 1;
@@ -187,7 +212,11 @@ export function ArtikelFallGame({
       if (isCorrect) {
         playCorrect(nextCombo);
         setXpEarned((x) => x + 15 + Math.min(nextCombo, 10) * 2);
-        speakGerman(`${currentItem.article} ${currentItem.noun}`);
+        speakGerman(
+          currentItem.article === 'none'
+            ? currentItem.noun
+            : `${currentItem.article} ${currentItem.noun}`
+        );
       } else {
         playWrong();
         setXpEarned((x) => x + 3);
@@ -201,7 +230,7 @@ export function ArtikelFallGame({
         pointsEarned: isCorrect ? 1 : 0,
         pointsPossible: 1,
         timeMs: Date.now() - itemStartRef.current,
-        element: currentItem.article,
+        element: currentItem.article === 'none' ? 'gram' : currentItem.article,
       });
 
       const delay = isCorrect ? 520 : 1050;
@@ -230,6 +259,7 @@ export function ArtikelFallGame({
       finishGame,
       finished,
       index,
+      lanes,
       lives,
       onRecordAttempt,
     ]
@@ -297,6 +327,14 @@ export function ArtikelFallGame({
         laneRef.current = 2;
         setLane(2);
         if (e.key === '3') resolveDrop(2);
+      } else if (
+        lanes.length > 3 &&
+        (e.key === 'ArrowUp' || e.key === '4' || e.key.toLowerCase() === 'w')
+      ) {
+        playTap();
+        laneRef.current = 3;
+        setLane(3);
+        if (e.key === '4') resolveDrop(3);
       } else if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         resolveDrop(laneRef.current);
@@ -304,7 +342,7 @@ export function ArtikelFallGame({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [feedback, finished, paused, resolveDrop]);
+  }, [feedback, finished, lanes.length, paused, resolveDrop]);
 
   const handleRestart = () => {
     sessionCompletedRef.current = false;
@@ -404,10 +442,12 @@ export function ArtikelFallGame({
 
       {/* Playfield */}
       <div className="relative bg-white rounded-3xl border-2 border-slate-200 shadow-md overflow-hidden select-none">
-        {/* 3 Lanes Grid */}
-        <div className="relative grid grid-cols-3 h-[285px] sm:h-[380px]">
-          {LANES.map((laneInfo, idx) => {
-            const theme = getArticleTheme(laneInfo.article);
+        <div
+          className="relative grid h-[285px] sm:h-[380px]"
+          style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}
+        >
+          {lanes.map((laneInfo, idx) => {
+            const theme = getArticleTheme(laneInfo.article === 'none' ? undefined : laneInfo.article);
             const isSelected = lane === idx;
             const isFeedbackHit =
               feedback && feedback.chosenLane === idx && feedback.ok;
@@ -419,7 +459,7 @@ export function ArtikelFallGame({
                 key={laneInfo.article}
                 type="button"
                 onClick={() => {
-                  if (!paused && !feedback) resolveDrop(idx as 0 | 1 | 2);
+                  if (!paused && !feedback) resolveDrop(idx);
                 }}
                 className={`relative border-r last:border-r-0 border-slate-100 transition-colors cursor-pointer focus:outline-none ${
                   isFeedbackHit
@@ -436,7 +476,7 @@ export function ArtikelFallGame({
                 <div
                   className={`absolute top-2.5 inset-x-0 text-center text-xs font-extrabold uppercase tracking-wider opacity-60 ${theme.text}`}
                 >
-                  {laneInfo.article}
+                  {laneInfo.article === 'none' ? '—' : laneInfo.article}
                 </div>
               </button>
             );
@@ -445,9 +485,10 @@ export function ArtikelFallGame({
           {/* Falling Noun Block */}
           {currentItem && (
             <div
-              className="pointer-events-none absolute top-0 w-1/3 px-1.5 sm:px-3 transition-[left] duration-100 ease-out"
+              className="pointer-events-none absolute top-0 px-1.5 sm:px-3 transition-[left] duration-100 ease-out"
               style={{
-                left: `${lane * 33.3333}%`,
+                left: `${(lane * 100) / lanes.length}%`,
+                width: `${100 / lanes.length}%`,
                 transform: `translateY(${Math.min(80, dropY * 0.78)}%)`,
                 height: '100%',
               }}
@@ -489,7 +530,7 @@ export function ArtikelFallGame({
                   <>
                     <Volume2 className="w-4 h-4" />
                     <span>
-                      Richtig! {feedback.article} {feedback.noun}
+                      Richtig! {answerPhrase(feedback.article, feedback.noun, t('common.noArticle'))}
                     </span>
                   </>
                 ) : (
@@ -497,10 +538,10 @@ export function ArtikelFallGame({
                     <span className="text-rose-600">Richtig ist:</span>
                     <span
                       className={`px-2 py-0.5 rounded-lg border ${
-                        getArticleTheme(feedback.article).badge
+                        getArticleTheme(feedback.article === 'none' ? undefined : feedback.article).badge
                       }`}
                     >
-                      {feedback.article} {feedback.noun}
+                      {answerPhrase(feedback.article, feedback.noun, t('common.noArticle'))}
                     </span>
                   </>
                 )}
@@ -526,21 +567,25 @@ export function ArtikelFallGame({
           )}
         </div>
 
-        {/* Bottom 3 Tactile Lane Buttons */}
-        <div className="grid grid-cols-3 gap-2.5 p-3 bg-slate-100 border-t-2 border-slate-200">
-          {LANES.map((laneInfo, idx) => {
-            const theme = getArticleTheme(laneInfo.article);
+        <div
+          className="grid gap-2.5 p-3 bg-slate-100 border-t-2 border-slate-200"
+          style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}
+        >
+          {lanes.map((laneInfo, idx) => {
+            const theme = getArticleTheme(laneInfo.article === 'none' ? undefined : laneInfo.article);
             return (
               <button
                 key={laneInfo.article}
                 type="button"
                 disabled={paused || !!feedback}
-                onClick={() => resolveDrop(idx as 0 | 1 | 2)}
-                className={`arcade-btn flex flex-col items-center justify-center py-3 px-2 rounded-2xl font-display font-bold border-2 border-b-4 cursor-pointer disabled:opacity-60 ${theme.bg} ${theme.border} ${theme.borderBottom}`}
+                onClick={() => resolveDrop(idx)}
+                className={`arcade-btn flex flex-col items-center justify-center py-3 px-1 rounded-2xl font-display font-bold border-2 border-b-4 cursor-pointer disabled:opacity-60 ${theme.bg} ${theme.border} ${theme.borderBottom}`}
               >
-                <span className="text-xl sm:text-2xl leading-none">{laneInfo.article}</span>
-                <span className="text-[11px] font-sans font-bold opacity-85 mt-1">
-                  {t(laneInfo.article === 'der' ? 'common.laneM' : laneInfo.article === 'die' ? 'common.laneF' : 'common.laneN')} ({laneInfo.keyHint})
+                <span className="text-xl sm:text-2xl leading-none">
+                  {laneInfo.article === 'none' ? '—' : laneInfo.article}
+                </span>
+                <span className="text-[10px] sm:text-[11px] font-sans font-bold opacity-85 mt-1 text-center leading-tight">
+                  {t(laneInfo.labelKey)} ({laneInfo.keyHint})
                 </span>
               </button>
             );
@@ -551,8 +596,15 @@ export function ArtikelFallGame({
       <p className="text-center text-xs font-semibold text-slate-500 mt-3">
         {t('tip.artikel')} <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">←</kbd>{' '}
         <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">↓</kbd>{' '}
-        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">→</kbd> +{' '}
-        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">{t('common.space')}</kbd> {t('tip.artikelKeys')}
+        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">→</kbd>
+        {lanes.length > 3 && (
+          <>
+            {' '}
+            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">↑</kbd>
+          </>
+        )}{' '}
+        + <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">{t('common.space')}</kbd>{' '}
+        {lanes.length > 3 ? t('tip.artikelKeys4') : t('tip.artikelKeys')}
       </p>
     </div>
   );

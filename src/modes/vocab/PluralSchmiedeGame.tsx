@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Flame, Hammer, Sparkles, XCircle } from 'lucide-react';
 import type { MinigameProps } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
-import { shuffleArray } from '../../utils/grading';
+import { shuffleArray, takeRound } from '../../utils/grading';
 import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
@@ -13,6 +13,7 @@ import {
   GameSummaryCard,
   getArticleTheme,
   SpeakButton,
+  useFreshDeck,
 } from './vocabShared';
 
 interface PluralForgeItem {
@@ -138,7 +139,7 @@ function buildPluralDeck(pack: MinigameProps['pack']): PluralForgeItem[] {
     }
   }
 
-  return shuffleArray(list).slice(0, ROUND_SIZE);
+  return list;
 }
 
 export function PluralSchmiedeGame({
@@ -150,7 +151,19 @@ export function PluralSchmiedeGame({
 }: MinigameProps) {
   const { t } = useI18n();
   const [seed, setSeed] = useState(0);
-  const deck = useMemo(() => buildPluralDeck(pack), [pack, seed]);
+  const wordKey = pack.vocabulary.map((word) => word.id).join('|');
+  const deck = useFreshDeck(
+    wordKey,
+    (recentIds) => {
+      const all = buildPluralDeck(pack);
+      return {
+        items: takeRound(all, recentIds, (item) => item.id, ROUND_SIZE, 20),
+        bankSize: all.length,
+      };
+    },
+    [pack, seed, wordKey],
+    (item) => item.id
+  );
 
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);

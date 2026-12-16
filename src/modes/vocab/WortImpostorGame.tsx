@@ -11,7 +11,7 @@ import {
 import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
-import { normalizeText, shuffleArray } from '../../utils/grading';
+import { normalizeText, rememberRound, shuffleArray } from '../../utils/grading';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
@@ -54,7 +54,16 @@ const SUSPECT_ACCENTS = [
   'border-amber-300 hover:bg-amber-50',
 ];
 
-function buildImpostorRounds(pack: MinigameProps['pack']): ImpostorRound[] {
+function freshFirst<T extends { id: string }>(items: T[], recentIds: ReadonlySet<string>): T[] {
+  const fresh = shuffleArray(items.filter((item) => !recentIds.has(item.id)));
+  const recycled = shuffleArray(items.filter((item) => recentIds.has(item.id)));
+  return [...fresh, ...recycled];
+}
+
+function buildImpostorRounds(
+  pack: MinigameProps['pack'],
+  recentIds: ReadonlySet<string>
+): ImpostorRound[] {
   const rounds: ImpostorRound[] = [];
 
   for (const { question } of flattenQuestions(pack)) {
@@ -88,7 +97,7 @@ function buildImpostorRounds(pack: MinigameProps['pack']): ImpostorRound[] {
       const [mainCatId, mainWords] = shuffledCats[i];
       const otherCats = shuffledCats.filter(([cid]) => cid !== mainCatId);
       const [, intruderWords] = otherCats[i % otherCats.length];
-      const trio = shuffleArray(mainWords).slice(0, 3);
+      const trio = freshFirst(mainWords, recentIds).slice(0, 3);
       const intruder = shuffleArray(intruderWords)[0];
       if (trio.length === 3 && intruder) {
         rounds.push({
@@ -106,7 +115,10 @@ function buildImpostorRounds(pack: MinigameProps['pack']): ImpostorRound[] {
   return shuffleArray(rounds);
 }
 
-function buildConnectionsGroups(pack: MinigameProps['pack']): ConnectionsGroup[] {
+function buildConnectionsGroups(
+  pack: MinigameProps['pack'],
+  recentIds: ReadonlySet<string>
+): ConnectionsGroup[] {
   const byCat = new Map<string, typeof pack.vocabulary>();
   for (const v of pack.vocabulary) {
     const list = byCat.get(v.category) ?? [];
@@ -122,7 +134,7 @@ function buildConnectionsGroups(pack: MinigameProps['pack']): ConnectionsGroup[]
 
   const chosen = shuffleArray(eligible).slice(0, 4);
   return chosen.map(([catId, list], idx) => {
-    const picked = shuffleArray(list).slice(0, 4);
+    const picked = freshFirst(list, recentIds).slice(0, 4);
     return {
       categoryId: catId,
       labelDe: picked[0].categoryLabelDe,
@@ -146,8 +158,22 @@ export function WortImpostorGame({
 }: MinigameProps) {
   const { t } = useI18n();
   const [seed, setSeed] = useState(0);
-  const impostorRounds = useMemo(() => buildImpostorRounds(pack), [pack, seed]);
-  const connectionGroups = useMemo(() => buildConnectionsGroups(pack), [pack, seed]);
+  const recentIdsRef = useRef(new Set<string>());
+  const impostorRounds = useMemo(
+    () => buildImpostorRounds(pack, recentIdsRef.current),
+    [pack, seed]
+  );
+  const connectionGroups = useMemo(
+    () => buildConnectionsGroups(pack, recentIdsRef.current),
+    [pack, seed]
+  );
+  useEffect(() => {
+    const ids = [
+      ...impostorRounds.flatMap((round) => round.vocabIds),
+      ...connectionGroups.flatMap((group) => group.words.map((word) => word.vocabId)),
+    ];
+    rememberRound(recentIdsRef.current, ids, pack.vocabulary.length);
+  }, [connectionGroups, impostorRounds, pack.vocabulary.length]);
   const hasConnections = connectionGroups.length === 4;
 
   const [subMode, setSubMode] = useState<'impostor' | 'connections'>(() =>

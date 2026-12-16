@@ -24,7 +24,9 @@ import {
   ALL_FREE_A2_VOCAB,
   FREE_VOCAB_CATEGORY_COUNTS,
   buildFreeVocabPack,
+  focusPackOnVocabulary,
   isFreeVocabPack,
+  mergeTopicVocabulary,
 } from './data/freeVocabPack';
 import { VOCAB_CATEGORIES, type VocabCategoryId } from './data/germanVocab';
 import type { PracticePack } from './types/practicePack';
@@ -395,6 +397,11 @@ export default function App() {
         });
       }
     }
+    for (const entry of map.values()) {
+      const known = VOCAB_CATEGORIES.find((c) => c.id === entry.id);
+      const masterCount = known ? (FREE_VOCAB_CATEGORY_COUNTS[known.id] ?? 0) : 0;
+      if (masterCount > entry.count) entry.count = masterCount;
+    }
     return Array.from(map.values()).sort((a, b) => b.count - a.count);
   }, [selectedPack, isFreeVocab]);
 
@@ -407,10 +414,15 @@ export default function App() {
     }
     if (!isFreeVocab && packVocabCategory !== 'all') {
       const filtered = vocabulary.filter((v) => v.category === packVocabCategory);
-      if (filtered.length > 0) vocabulary = filtered;
+      if (filtered.length > 0) {
+        vocabulary =
+          packWordScope === 'test'
+            ? filtered
+            : mergeTopicVocabulary(filtered, packVocabCategory);
+      }
     }
     if (vocabulary === selectedPack.vocabulary) return selectedPack;
-    return { ...selectedPack, vocabulary };
+    return focusPackOnVocabulary(selectedPack, vocabulary);
   }, [selectedPack, isFreeVocab, packVocabCategory, packWordScope]);
 
   const availableVocabGames = useMemo(

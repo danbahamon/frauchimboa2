@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Delete, HelpCircle, Lightbulb, Sparkles } from 'lucide-react';
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeVocabItem } from '../../types/practicePack';
-import { shuffleArray } from '../../utils/grading';
+import { takeRound } from '../../utils/grading';
 import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
@@ -12,6 +12,7 @@ import {
   GameSummaryCard,
   getArticleTheme,
   SpeakButton,
+  useFreshDeck,
   vocabToElement,
 } from './vocabShared';
 
@@ -24,7 +25,8 @@ interface WortleEntry {
 }
 
 const MAX_GUESSES = 6;
-const SESSION_WORDS = 5;
+const SESSION_WORDS = 8;
+const PLAY_ALL_UP_TO = 12;
 
 const KEYBOARD_ROWS = [
   ['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p', 'ü'],
@@ -39,9 +41,9 @@ function extractCoreGermanWord(vocab: PracticeVocabItem): string | null {
     .replace(/^(der|die|das)\s+/i, '')
     .replace(/\([^)]*\)/g, '')
     .trim();
-  // Must be a single word 4-9 letters containing only German letters
+  // Single German word, long enough for a puzzle and short enough for the grid
   const lower = cleaned.toLocaleLowerCase('de-DE');
-  if (lower.length < 4 || lower.length > 9) return null;
+  if (lower.length < 4 || lower.length > 12) return null;
   if (!/^[a-zäöüß]+$/.test(lower)) return null;
   return cleaned;
 }
@@ -59,7 +61,7 @@ function buildWortleDeck(pack: MinigameProps['pack']): WortleEntry[] {
     entries.push({ vocab, wordLower: lower, displayWord: core });
   }
 
-  return shuffleArray(entries).slice(0, SESSION_WORDS);
+  return entries;
 }
 
 function evaluateGuess(guess: string, target: string): LetterStatus[] {
@@ -107,7 +109,19 @@ export function WortleGame({
 }: MinigameProps) {
   const { t } = useI18n();
   const [seed, setSeed] = useState(0);
-  const deck = useMemo(() => buildWortleDeck(pack), [pack, seed]);
+  const wordKey = pack.vocabulary.map((word) => word.id).join('|');
+  const deck = useFreshDeck(
+    wordKey,
+    (recentIds) => {
+      const all = buildWortleDeck(pack);
+      return {
+        items: takeRound(all, recentIds, (entry) => entry.wordLower, SESSION_WORDS, PLAY_ALL_UP_TO),
+        bankSize: all.length,
+      };
+    },
+    [pack, seed, wordKey],
+    (entry) => entry.wordLower
+  );
 
   const [wordIdx, setWordIdx] = useState(0);
   const [guesses, setGuesses] = useState<string[]>([]);
@@ -306,7 +320,7 @@ export function WortleGame({
     return (
       <EmptyDataFallback
         title="Wortle"
-        message="In diesem Paket wurden keine geeigneten 4–9 Buchstaben Wörter für Wortle gefunden."
+        message="In diesem Paket wurden keine geeigneten 4–12 Buchstaben Wörter für Wortle gefunden."
         onBack={onBack}
       />
     );
@@ -408,8 +422,8 @@ export function WortleGame({
       </div>
 
       {/* Wordle Grid */}
-      <div className="bg-white rounded-3xl border-2 border-slate-200 p-3.5 sm:p-5 shadow-sm mb-4">
-        <div className="flex flex-col gap-1.5 items-center">
+      <div className="bg-white rounded-3xl border-2 border-slate-200 p-3.5 sm:p-5 shadow-sm mb-4 overflow-x-auto">
+        <div className="flex flex-col gap-1.5 items-center min-w-fit mx-auto">
           {Array.from({ length: MAX_GUESSES }).map((_, rowIdx) => {
             const isSubmitted = rowIdx < guesses.length;
             const isCurrent = rowIdx === guesses.length && roundState === 'playing';
@@ -441,11 +455,13 @@ export function WortleGame({
                   }
 
                   const tileSize =
-                    wordLen >= 8
-                      ? 'w-8 h-9 sm:w-11 sm:h-11 text-base sm:text-xl'
-                      : wordLen >= 6
-                        ? 'w-10 h-10 sm:w-12 sm:h-12 text-lg sm:text-2xl'
-                        : 'w-11 h-11 sm:w-13 sm:h-13 text-xl sm:text-2xl';
+                    wordLen >= 10
+                      ? 'w-6 h-8 sm:w-9 sm:h-10 text-sm sm:text-lg'
+                      : wordLen >= 8
+                        ? 'w-8 h-9 sm:w-11 sm:h-11 text-base sm:text-xl'
+                        : wordLen >= 6
+                          ? 'w-10 h-10 sm:w-12 sm:h-12 text-lg sm:text-2xl'
+                          : 'w-11 h-11 sm:w-13 sm:h-13 text-xl sm:text-2xl';
 
                   return (
                     <div

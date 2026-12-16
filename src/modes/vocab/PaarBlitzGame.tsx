@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, Flame, Sparkles, Zap } from 'lucide-react';
 import type { MinigameProps, WortMonElement } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
-import { shuffleArray } from '../../utils/grading';
+import { shuffleArray, takeRound } from '../../utils/grading';
 import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
@@ -12,6 +12,7 @@ import {
   GameHeader,
   GameSummaryCard,
   getArticleTheme,
+  useFreshDeck,
   vocabToElement,
 } from './vocabShared';
 
@@ -82,7 +83,7 @@ function buildPairPool(pack: MinigameProps['pack']): MatchPair[] {
     });
   }
 
-  return shuffleArray(pairs).slice(0, PAIRS_PER_WAVE * MAX_WAVES);
+  return pairs;
 }
 
 function makeWaveTiles(wavePairs: MatchPair[]): TileCard[] {
@@ -121,7 +122,19 @@ export function PaarBlitzGame({
 }: MinigameProps) {
   const { t } = useI18n();
   const [seed, setSeed] = useState(0);
-  const allPairs = useMemo(() => buildPairPool(pack), [pack, seed]);
+  const wordKey = pack.vocabulary.map((word) => word.id).join('|');
+  const allPairs = useFreshDeck(
+    wordKey,
+    (recentIds) => {
+      const pairs = buildPairPool(pack);
+      return {
+        items: takeRound(pairs, recentIds, (pair) => pair.pairId, PAIRS_PER_WAVE * MAX_WAVES, 24),
+        bankSize: pairs.length,
+      };
+    },
+    [pack, seed, wordKey],
+    (pair) => pair.pairId
+  );
 
   const waves = useMemo(() => {
     const chunks: MatchPair[][] = [];
