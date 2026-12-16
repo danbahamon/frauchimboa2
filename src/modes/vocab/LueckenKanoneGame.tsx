@@ -3,6 +3,7 @@ import { Crosshair, Sparkles, Volume2 } from 'lucide-react';
 import type { MinigameProps, WortMonElement } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
 import { inferQuestionElement, normalizeText, shuffleArray } from '../../utils/grading';
+import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
@@ -10,11 +11,12 @@ import {
   GameHeader,
   GameSummaryCard,
   SpeakButton,
+  vocabToElement,
 } from './vocabShared';
 
 interface ClozeRound {
   id: string;
-  questionId: string;
+  questionId?: string;
   sentenceWithBlank: string;
   blankAnswer: string;
   bubbles: string[];
@@ -81,6 +83,31 @@ function buildClozeRounds(pack: MinigameProps['pack']): ClozeRound[] {
     }
   }
 
+  // Fallback to vocabulary bank if pack has no cloze/fill_blank questions
+  if (rounds.length === 0 && pack.vocabulary.length >= 4) {
+    const selected = shuffleArray(pack.vocabulary).slice(0, 12);
+    for (const v of selected) {
+      const distractors = shuffleArray(
+        pack.vocabulary.filter(
+          (other) => other.id !== v.id && normalizeText(other.deFull) !== normalizeText(v.deFull)
+        )
+      )
+        .slice(0, 4)
+        .map((d) => d.deFull);
+      const bank = Array.from(new Set([v.deFull, ...distractors])).slice(0, 5);
+      rounds.push({
+        id: `vocab_${v.id}`,
+        sentenceWithBlank: `Thema ${v.categoryLabelDe}: Auf Deutsch sagt man ___ .`,
+        blankAnswer: v.deFull,
+        bubbles: shuffleArray(bank),
+        esHint: v.es,
+        vocabIds: [v.id],
+        skillIds: ['vocab:context'],
+        element: vocabToElement(v),
+      });
+    }
+  }
+
   return shuffleArray(rounds);
 }
 
@@ -98,6 +125,7 @@ export function LueckenKanoneGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const [seed, setSeed] = useState(0);
   const rounds = useMemo(() => buildClozeRounds(pack), [pack, seed]);
 
@@ -316,7 +344,7 @@ export function LueckenKanoneGame({
     <div className="max-w-2xl mx-auto">
       <GameHeader
         title="Lücken-Kanone"
-        subtitle="Schieße die richtige Wortblase in die leuchtende Satzlücke!"
+        subtitle={t('game.luecken-kanone.how')}
         combo={combo}
         onBack={onBack}
         rightSlot={
@@ -431,7 +459,7 @@ export function LueckenKanoneGame({
         <div className="mt-4 flex justify-center">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-2xl bg-slate-800 text-amber-300 font-extrabold text-xs uppercase tracking-wider shadow-sm">
             <Crosshair className="w-4 h-4" />
-            Wort-Kanone bereit · Tippe Blase oder Taste 1–{currentRound.bubbles.length}
+            {t('tip.cannon', { n: currentRound.bubbles.length })}
           </div>
         </div>
       </div>

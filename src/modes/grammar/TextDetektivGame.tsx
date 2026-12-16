@@ -9,6 +9,7 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeQuestion } from '../../types/practicePack';
 import { roundPoints } from '../../utils/grading';
@@ -38,6 +39,7 @@ export function TextDetektivGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const questions = useMemo(
     () =>
       flattenQuestions(pack)
@@ -199,7 +201,7 @@ export function TextDetektivGame({
     return (
       <GrammarSummaryCard
         title="Alle Fälle gelöst!"
-        subtitle="Spitzen-Detektivarbeit beim deutschen Leseverstehen!"
+        subtitle={t('game.text-detektiv.done')}
         scorePct={scorePct}
         earnedPoints={earnedPoints}
         totalPoints={totalPoints}
@@ -224,7 +226,11 @@ export function TextDetektivGame({
     <div className="max-w-5xl mx-auto pb-10">
       <GrammarArcadeHeader
         title="Text-Detektiv"
-        subtitle={`Fallakte ${caseIndex + 1} von ${questions.length}: ${payload.title}`}
+        subtitle={t('game.text-detektiv.case', {
+          n: caseIndex + 1,
+          total: questions.length,
+          title: payload.title,
+        })}
         badgeText="🔍 Beweis-Modus"
         currentStep={caseIndex}
         totalSteps={questions.length}
@@ -342,7 +348,7 @@ export function TextDetektivGame({
                         : 'bg-rose-100 border-rose-500 text-rose-700'
                     }`}
                   >
-                    {chosen}
+                    {chosen === 'Richtig' ? t('q.true') : t('q.false')}
                   </div>
                 )}
 
@@ -367,7 +373,7 @@ export function TextDetektivGame({
                     }`}
                   >
                     <Stamp className="w-4 h-4" />
-                    RICHTIG
+                    {t('q.true')}
                   </button>
                   <button
                     type="button"
@@ -380,7 +386,7 @@ export function TextDetektivGame({
                     }`}
                   >
                     <Stamp className="w-4 h-4" />
-                    FALSCH
+                    {t('q.false')}
                   </button>
                 </div>
 

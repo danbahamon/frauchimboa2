@@ -3,6 +3,7 @@ import { CheckCircle2, Flame, Hammer, Sparkles, XCircle } from 'lucide-react';
 import type { MinigameProps } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
 import { shuffleArray } from '../../utils/grading';
+import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
@@ -148,6 +149,7 @@ export function PluralSchmiedeGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const [seed, setSeed] = useState(0);
   const deck = useMemo(() => buildPluralDeck(pack), [pack, seed]);
 
@@ -296,7 +298,7 @@ export function PluralSchmiedeGame({
     <div className="max-w-2xl mx-auto">
       <GameHeader
         title="Plural-Schmiede"
-        subtitle="Wähle den richtigen Hammer, um den Plural zu schmieden!"
+        subtitle={t('game.plural-schmiede.how')}
         combo={combo}
         onBack={onBack}
         rightSlot={

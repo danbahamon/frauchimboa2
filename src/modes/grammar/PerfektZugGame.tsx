@@ -9,6 +9,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeQuestion } from '../../types/practicePack';
 import { UmlautBar } from '../../components/UmlautBar';
@@ -111,6 +112,7 @@ export function PerfektZugGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const perfektItems = useMemo(
     () => extractPerfektItems(flattenQuestions(pack).map((f) => f.question)),
     [pack]
@@ -306,7 +308,7 @@ export function PerfektZugGame({
     return (
       <GrammarSummaryCard
         title="Perfekt-Zug angekommen!"
-        subtitle="Du meisterst die deutsche Satzklammer (Position 2 + Satzende)!"
+        subtitle={t('game.perfekt-zug.done')}
         scorePct={scorePct}
         earnedPoints={earnedPoints}
         totalPoints={totalPoints}
@@ -324,7 +326,7 @@ export function PerfektZugGame({
     <div className="max-w-3xl mx-auto pb-10">
       <GrammarArcadeHeader
         title="Perfekt-Zug"
-        subtitle="Satzklammer: Lokomotive (Position 2) + Waggon (Satzende)"
+        subtitle={t('game.perfekt-zug.how')}
         badgeText="Satzklammer"
         currentStep={index}
         totalSteps={perfektItems.length}
@@ -353,7 +355,7 @@ export function PerfektZugGame({
               }`}
             >
               <MousePointerClick className="w-4 h-4 text-sky-500" />
-              Zug-Karten
+              {t('common.modeTrainCards')}
             </button>
             <button
               type="button"
@@ -369,7 +371,7 @@ export function PerfektZugGame({
               }`}
             >
               <Keyboard className="w-4 h-4" />
-              Tippen (+Bonus)
+              {t('common.modeTypeBonus')}
             </button>
           </div>
 

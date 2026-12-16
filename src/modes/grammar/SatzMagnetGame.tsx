@@ -11,6 +11,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeQuestion } from '../../types/practicePack';
 import { UmlautBar } from '../../components/UmlautBar';
@@ -68,6 +69,7 @@ export function SatzMagnetGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const questions = useMemo(
     () =>
       flattenQuestions(pack)
@@ -278,7 +280,7 @@ export function SatzMagnetGame({
     return (
       <GrammarSummaryCard
         title="Satz-Magnet gemeistert!"
-        subtitle="Perfekte deutsche Wortstellung — dein Verb-Magnet sitzt!"
+        subtitle={t('game.satz-magnet.done')}
         scorePct={scorePct}
         earnedPoints={earnedPoints}
         totalPoints={totalPoints}
@@ -298,10 +300,10 @@ export function SatzMagnetGame({
         title="Satz-Magnet"
         subtitle={
           payload.type === 'sentence_combine'
-            ? 'Verbinde beide Sätze mit dem Konnektor'
-            : 'Formuliere den Satz richtig um'
+            ? t('game.satz-magnet.howCombine')
+            : t('game.satz-magnet.howRewrite')
         }
-        badgeText={hasVerbEndMagnet ? '🧲 Verb-Ende Magnet' : 'Satzbau'}
+        badgeText={hasVerbEndMagnet ? t('game.satz-magnet.badgeMagnet') : t('game.satz-magnet.badge')}
         currentStep={index}
         totalSteps={questions.length}
         combo={combo}
@@ -329,7 +331,7 @@ export function SatzMagnetGame({
               }`}
             >
               <MousePointerClick className="w-4 h-4 text-violet-500" />
-              Wort-Steine
+              {t('common.modeTiles')}
             </button>
             <button
               type="button"
@@ -346,7 +348,7 @@ export function SatzMagnetGame({
               }`}
             >
               <Keyboard className="w-4 h-4" />
-              Tippen (+Bonus)
+              {t('common.modeTypeBonus')}
             </button>
           </div>
 
@@ -425,7 +427,7 @@ export function SatzMagnetGame({
                   connectorPlaced || magnetPulse ? 'animate-bounce' : ''
                 }`}
               />
-              Verb-Magnet aktiv: Nach „{connectorWord}“ wandert das konjugierte Verb ganz ans Ende!
+              {t('game.satz-magnet.magnet', { word: connectorWord ?? '' })}
             </span>
             <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-white text-violet-700 border border-violet-200">
               ..., {connectorWord} ... VERB.
@@ -440,7 +442,7 @@ export function SatzMagnetGame({
             <div className="min-h-[84px] rounded-2xl border-2 border-dashed border-violet-300 bg-violet-50/40 p-3.5 mb-4 flex flex-wrap items-center gap-2">
               {selectedTokens.length === 0 ? (
                 <span className="text-sm font-bold text-slate-400">
-                  Tippe auf die Wort-Steine unten, um den Satz zusammenzubauen...
+                  {t('tip.tiles')}
                 </span>
               ) : (
                 selectedTokens.map((tok, idx) => {

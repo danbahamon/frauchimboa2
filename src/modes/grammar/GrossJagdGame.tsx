@@ -7,6 +7,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeQuestion } from '../../types/practicePack';
 import { roundPoints } from '../../utils/grading';
@@ -41,6 +42,7 @@ export function GrossJagdGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const questions = useMemo(
     () =>
       flattenQuestions(pack)
@@ -202,7 +204,7 @@ export function GrossJagdGame({
     return (
       <GrammarSummaryCard
         title="Groß-Jagd beendet!"
-        subtitle="Nomen & Satzanfänge erfolgreich gejagt!"
+        subtitle={t('game.gross-jagd.done')}
         scorePct={scorePct}
         earnedPoints={earnedPoints}
         totalPoints={totalPoints}
@@ -220,7 +222,7 @@ export function GrossJagdGame({
     <div className="max-w-3xl mx-auto pb-10">
       <GrammarArcadeHeader
         title="Groß-Jagd"
-        subtitle="Tippe alle Nomen und Satzanfänge an, um sie großzuschreiben!"
+        subtitle={t('game.gross-jagd.how')}
         badgeText={`${selectedCount} / ${targetCount} markiert`}
         currentStep={index}
         totalSteps={questions.length}
@@ -319,14 +321,14 @@ export function GrossJagdGame({
         {!checked && (
           <div className="mt-6 flex items-center justify-between gap-3">
             <p className="text-xs sm:text-sm font-semibold text-slate-500">
-              Tipp: Satzanfänge, Nomen (mit der/die/das) und Namen werden großgeschrieben.
+              {t('tip.caps')}
             </p>
             <button
               type="button"
               onClick={handleCheck}
               className="arcade-btn shrink-0 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold border-2 border-emerald-600 border-b-4 border-b-emerald-800 cursor-pointer"
             >
-              Prüfen!
+              {t('common.checkBang')}
             </button>
           </div>
         )}

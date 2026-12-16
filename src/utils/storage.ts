@@ -1,3 +1,4 @@
+import type { UiLang } from '../i18n';
 import type { PracticePack } from '../types/practicePack';
 import type { CompleteSessionInput, RecordAttemptInput, WortMonElement } from '../types/minigame';
 
@@ -6,6 +7,7 @@ export interface AppSettings {
   className: string;
   ttsMuted: boolean;
   sfxMuted: boolean;
+  uiLang: UiLang;
 }
 
 export interface QuestionAttemptRecord {
@@ -67,6 +69,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   className: '',
   ttsMuted: false,
   sfxMuted: false,
+  uiLang: 'es',
 };
 
 export function createEmptyPackProgress(packId: string): PackProgressData {

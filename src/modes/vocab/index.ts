@@ -147,7 +147,8 @@ export const VOCAB_MINIGAMES: VocabMinigameEntry[] = [
         (f) =>
           f.question.interactive.type === 'fill_blank' &&
           f.question.interactive.distractors.length > 0
-      ),
+      ) ||
+      pack.vocabulary.length >= 4,
   },
   {
     id: 'wort-impostor',

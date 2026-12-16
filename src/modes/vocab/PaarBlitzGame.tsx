@@ -3,6 +3,7 @@ import { Clock, Flame, Sparkles, Zap } from 'lucide-react';
 import type { MinigameProps, WortMonElement } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
 import { shuffleArray } from '../../utils/grading';
+import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
@@ -120,6 +121,7 @@ export function PaarBlitzGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const [seed, setSeed] = useState(0);
   const allPairs = useMemo(() => buildPairPool(pack), [pack, seed]);
 
@@ -363,7 +365,7 @@ export function PaarBlitzGame({
     <div className="max-w-3xl mx-auto">
       <GameHeader
         title="Paar-Blitz"
-        subtitle="Finde passende Deutsch ↔ Spanisch Paare für den Fever-Multiplikator!"
+        subtitle={t('game.paar-blitz.how')}
         combo={combo}
         onBack={onBack}
         rightSlot={

@@ -23,6 +23,7 @@ import {
 } from '../components/QuestionCard';
 import { countWords, inferQuestionElement, roundPoints } from '../utils/grading';
 import { flattenQuestions } from '../utils/packLoader';
+import { useI18n } from '../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../utils/sfx';
 import { formatDuration } from '../utils/storage';
 
@@ -40,6 +41,7 @@ export function TestRunner({
   onCompleteSession,
   onBack,
 }: TestRunnerProps) {
+  const { t } = useI18n();
   const allItems = useMemo(() => {
     const flat = flattenQuestions(pack);
     return sectionId ? flat.filter((f) => f.section.id === sectionId) : flat;
@@ -277,21 +279,21 @@ export function TestRunner({
 
           <div>
             <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wide mb-2">
-              {runnerMode === 'exam' ? 'Prüfungssimulation beendet' : 'Training abgeschlossen'}
+              {runnerMode === 'exam' ? t('common.examDone') : t('common.trainingDone')}
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-800">
               {scorePct >= 80
-                ? 'Fantastisch! Prüfungsreif!'
+                ? t('common.resultGreat')
                 : scorePct >= 60
-                  ? 'Guter Fortschritt!'
-                  : 'Weiter üben — du schaffst das!'}
+                  ? t('common.resultOk')
+                  : t('common.resultKeep')}
             </h2>
           </div>
 
           {passedBoss && (
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 font-extrabold text-sm">
               <Award className="w-5 h-5 text-amber-500" />
-              Gym-Orden „Prüfungs-Meister“ freigeschaltet! (≥ 80%)
+              {t('common.badgeExam')}
             </div>
           )}
 
@@ -301,21 +303,21 @@ export function TestRunner({
                 {scorePct}%
               </div>
               <div className="text-xs font-bold text-slate-500">
-                {earnedPts} / {totalPts} Punkte
+                {t('common.pointsOf', { earned: earnedPts, total: totalPts })}
               </div>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
               <div className="text-2xl sm:text-3xl font-display font-bold text-sky-600">
                 {formatDuration(elapsedSec)}
               </div>
-              <div className="text-xs font-bold text-slate-500">Zeit</div>
+              <div className="text-xs font-bold text-slate-500">{t('common.time')}</div>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
               <div className="text-2xl sm:text-3xl font-display font-bold text-amber-500">
                 {runnerMode === 'training' ? `+${xpEarned}` : `${allItems.length}`}
               </div>
               <div className="text-xs font-bold text-slate-500">
-                {runnerMode === 'training' ? `XP (Best Combo ${bestCombo}×)` : 'Aufgaben'}
+                {runnerMode === 'training' ? t('common.xpCombo', { n: bestCombo }) : t('common.tasks')}
               </div>
             </div>
           </div>
@@ -326,14 +328,14 @@ export function TestRunner({
               onClick={handleRestart}
               className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold border-2 border-amber-500 border-b-4 cursor-pointer"
             >
-              <RotateCcw className="w-4 h-4" /> Nochmal spielen
+              <RotateCcw className="w-4 h-4" /> {t('common.playAgain')}
             </button>
             <button
               type="button"
               onClick={onBack}
               className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 font-extrabold border-2 border-slate-200 border-b-4 cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4" /> Zur Übersicht
+              <ArrowLeft className="w-4 h-4" /> {t('common.toOverview')}
             </button>
           </div>
         </div>
@@ -341,7 +343,7 @@ export function TestRunner({
         {/* Section Breakdown */}
         <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 space-y-4">
           <h3 className="font-display text-xl font-bold text-slate-800">
-            Auswertung nach Aufgabenteil
+            {t('common.sectionBreakdown')}
           </h3>
           <div className="space-y-3">
             {Array.from(sectionMap.values()).map((sec) => {
@@ -376,7 +378,7 @@ export function TestRunner({
         {skillMap.size > 0 && (
           <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 space-y-4">
             <h3 className="font-display text-xl font-bold text-slate-800">
-              Kompetenzen (Skill-Tags)
+              {t('common.skillBreakdown')}
             </h3>
             <div className="grid sm:grid-cols-2 gap-3">
               {Array.from(skillMap.entries()).map(([id, sk]) => {
@@ -389,7 +391,7 @@ export function TestRunner({
                     <div>
                       <p className="text-sm font-extrabold text-slate-800">{sk.label}</p>
                       <p className="text-xs font-semibold text-slate-500">
-                        {sk.correct} / {sk.total} richtig
+                        {t('common.correctOf', { correct: sk.correct, total: sk.total })}
                       </p>
                     </div>
                     <span
@@ -416,13 +418,13 @@ export function TestRunner({
   if (!currentItem) {
     return (
       <div className="text-center py-12 space-y-4">
-        <p className="font-bold text-slate-600">Keine Aufgaben in diesem Bereich gefunden.</p>
+        <p className="font-bold text-slate-600">{t('common.noTasks')}</p>
         <button
           type="button"
           onClick={onBack}
           className="px-4 py-2 rounded-xl bg-slate-800 text-white font-bold cursor-pointer"
         >
-          Zurück
+          {t('common.back')}
         </button>
       </div>
     );
@@ -446,7 +448,7 @@ export function TestRunner({
             onClick={onBack}
             className="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-600 hover:text-slate-900 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" /> Beenden
+            <ArrowLeft className="w-4 h-4" /> {t('common.quit')}
           </button>
 
           <div className="flex items-center gap-3 text-sm font-extrabold">
@@ -462,7 +464,7 @@ export function TestRunner({
             ) : (
               <>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-100 text-rose-800">
-                  <Swords className="w-4 h-4" /> Boss-Kampf
+                  <Swords className="w-4 h-4" /> {t('common.bossFight')}
                 </span>
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700">
                   <Clock className="w-4 h-4" /> {formatDuration(remainingSec)}
@@ -478,7 +480,7 @@ export function TestRunner({
               }}
               className="px-2.5 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-extrabold cursor-pointer"
             >
-              Aufgabe {currentIndex + 1} / {totalQuestions}
+              {t('common.taskProgress', { current: currentIndex + 1, total: totalQuestions })}
             </button>
           </div>
         </div>
@@ -487,7 +489,7 @@ export function TestRunner({
         {runnerMode === 'exam' ? (
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-600 shrink-0">
-              <Shield className="w-4 h-4" /> Endboss HP
+              <Shield className="w-4 h-4" /> {t('common.bossHp')}
             </div>
             <div className="flex-1 h-3 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
               <div
@@ -511,7 +513,7 @@ export function TestRunner({
         {/* Active Buddy Cheer in Exam Mode */}
         {runnerMode === 'exam' && activeBuddy && (
           <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
-            <span>{activeBuddy.name} feuert dich an!</span>
+            <span>{t('common.buddyFires', { name: activeBuddy.name })}</span>
           </div>
         )}
 
@@ -574,7 +576,7 @@ export function TestRunner({
           }}
           className="arcade-btn inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-white text-slate-700 font-extrabold border-2 border-slate-200 border-b-4 disabled:opacity-40 cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" /> Zurück
+          <ArrowLeft className="w-4 h-4" /> {t('common.back')}
         </button>
 
         {runnerMode === 'training' ? (
@@ -585,7 +587,7 @@ export function TestRunner({
               disabled={!isQuestionAnswered(currentItem.question, currentAnswer)}
               className="arcade-btn inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold border-2 border-emerald-600 border-b-4 disabled:opacity-40 cursor-pointer"
             >
-              <CheckCircle2 className="w-5 h-5" /> Prüfen
+              <CheckCircle2 className="w-5 h-5" /> {t('common.check')}
             </button>
           ) : (
             <button
@@ -593,7 +595,7 @@ export function TestRunner({
               onClick={handleNextQuestion}
               className="arcade-btn inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold border-2 border-sky-600 border-b-4 cursor-pointer"
             >
-              {currentIndex + 1 < totalQuestions ? 'Weiter' : 'Ergebnis ansehen'}
+              {currentIndex + 1 < totalQuestions ? t('common.next') : t('common.seeResults')}
               <ArrowRight className="w-5 h-5" />
             </button>
           )
@@ -605,7 +607,7 @@ export function TestRunner({
                 onClick={handleNextQuestion}
                 className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold border-2 border-sky-600 border-b-4 cursor-pointer"
               >
-                Weiter <ArrowRight className="w-4 h-4" />
+                {t('common.next')} <ArrowRight className="w-4 h-4" />
               </button>
             )}
             <button
@@ -613,7 +615,7 @@ export function TestRunner({
               onClick={handleSubmitExam}
               className="arcade-btn inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold border-2 border-rose-600 border-b-4 cursor-pointer"
             >
-              <Swords className="w-4 h-4" /> Prüfung abgeben
+              <Swords className="w-4 h-4" /> {t('common.submitExam')}
             </button>
           </div>
         )}

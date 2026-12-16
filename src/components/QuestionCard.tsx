@@ -18,6 +18,7 @@ import {
   normalizeText,
   roundPoints,
 } from '../utils/grading';
+import { useI18n } from '../i18n';
 import { playTap } from '../utils/sfx';
 import { speakGerman } from '../utils/tts';
 import { FigureRenderer } from './FigureRenderer';
@@ -376,6 +377,7 @@ export function QuestionCard({
   evaluation,
   onRequestCheck,
 }: QuestionCardProps) {
+  const { t, lang } = useI18n();
   const payload = question.interactive;
   const [inputStyle, setInputStyle] = useState<'tap' | 'type'>(
     mode === 'exam' && (payload.type === 'translation' || payload.type === 'fill_blank')
@@ -563,7 +565,7 @@ export function QuestionCard({
             </span>
           )}
           <span className="text-xs font-bold text-slate-400">
-            {question.points} {question.points === 1 ? 'Punkt' : 'Punkte'}
+            {question.points} {question.points === 1 ? t('q.point') : t('q.points')}
           </span>
         </div>
 
@@ -579,11 +581,11 @@ export function QuestionCard({
             >
               {inputStyle === 'tap' ? (
                 <>
-                  <Keyboard className="w-3.5 h-3.5" /> Tippen
+                  <Keyboard className="w-3.5 h-3.5" /> {t('q.tap')}
                 </>
               ) : (
                 <>
-                  <MousePointerClick className="w-3.5 h-3.5" /> Auswahl
+                  <MousePointerClick className="w-3.5 h-3.5" /> {t('q.choose')}
                 </>
               )}
             </button>
@@ -593,10 +595,10 @@ export function QuestionCard({
             <button
               type="button"
               onClick={() => speakGerman(ttsText)}
-              title="Auf Deutsch vorlesen"
+              title={t('common.listen')}
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 cursor-pointer"
             >
-              <Volume2 className="w-3.5 h-3.5" /> Anhören
+              <Volume2 className="w-3.5 h-3.5" /> {t('q.listen')}
             </button>
           )}
 
@@ -609,7 +611,7 @@ export function QuestionCard({
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 cursor-pointer"
             >
-              <HelpCircle className="w-3.5 h-3.5" /> Tipp
+              <HelpCircle className="w-3.5 h-3.5" /> {t('q.hint')}
             </button>
           )}
         </div>
@@ -617,6 +619,11 @@ export function QuestionCard({
 
       {/* Main Content */}
       <div className="p-5 sm:p-7 space-y-5">
+        {lang === 'es' && sectionInstruction.trim() !== '' && (
+          <p className="text-[11px] font-extrabold uppercase tracking-wide text-amber-700">
+            {t('q.instructionNote')}
+          </p>
+        )}
         <p className="text-sm font-semibold text-slate-500">{sectionInstruction}</p>
 
         {question.leadIn && (
@@ -771,9 +778,7 @@ export function QuestionCard({
                   value={answer.text ?? ''}
                   onChange={(e) => onChange({ ...answer, text: e.target.value })}
                   placeholder={
-                    payload.direction === 'es_to_de'
-                      ? 'Antwort auf Deutsch tippen...'
-                      : 'Antwort auf Spanisch tippen...'
+                    payload.direction === 'es_to_de' ? t('q.answerDe') : t('q.answerEs')
                   }
                   className="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-amber-400 focus:outline-none text-lg font-bold text-slate-800"
                 />
@@ -787,7 +792,7 @@ export function QuestionCard({
         {payload.type === 'matching' && (
           <div className="space-y-3">
             <p className="text-xs font-bold text-slate-500">
-              Tippe links ein deutsches Wort an und dann rechts die passende Bedeutung (ohne Tippen!).
+              {t('q.matchHow')}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Left German Column */}
@@ -1040,7 +1045,7 @@ export function QuestionCard({
               {payload.cue && (
                 <div className="mt-2.5">
                   <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
-                    Hinweis: {payload.cue}
+                    {t('q.hintLabel', { cue: payload.cue })}
                   </span>
                 </div>
               )}
@@ -1095,7 +1100,7 @@ export function QuestionCard({
                         activeFieldRef.current = 'primary';
                       }}
                       onChange={(e) => onChange({ ...answer, text: e.target.value })}
-                      placeholder="Antwort eingeben..."
+                      placeholder={t('q.typeAnswer')}
                       className="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-amber-400 focus:outline-none text-lg font-bold text-slate-800"
                     />
                   </div>
@@ -1135,7 +1140,7 @@ export function QuestionCard({
                 <>
                   <p className="text-base font-bold text-slate-800">{payload.sentence1}</p>
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
-                    Verbinde mit: <span className="text-sm underline">{payload.connector}</span>
+                    {t('q.connectWith')} <span className="text-sm underline">{payload.connector}</span>
                   </div>
                   <p className="text-base font-bold text-slate-800">{payload.sentence2}</p>
                 </>
@@ -1144,7 +1149,7 @@ export function QuestionCard({
                   <p className="text-base font-bold text-slate-800">{payload.sourceSentence}</p>
                   {payload.cue && (
                     <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
-                      Aufgabe: {payload.cue}
+                      {t('q.taskLabel', { cue: payload.cue })}
                     </span>
                   )}
                 </>
@@ -1157,7 +1162,7 @@ export function QuestionCard({
                 <div className="min-h-[4rem] p-3.5 rounded-2xl bg-amber-50/70 border-2 border-dashed border-amber-300 flex flex-wrap gap-2 items-center">
                   {(answer.selectedTokenIndices ?? []).length === 0 ? (
                     <span className="text-sm font-semibold text-amber-700/70">
-                      Tippe die Wörter unten in der richtigen Reihenfolge an...
+                      {t('q.tapOrder')}
                     </span>
                   ) : (
                     (answer.selectedTokenIndices ?? []).map((tokIdx, pos) => (
@@ -1236,7 +1241,7 @@ export function QuestionCard({
                   disabled={locked}
                   value={answer.text ?? ''}
                   onChange={(e) => onChange({ ...answer, text: e.target.value })}
-                  placeholder="Ganzen Satz schreiben..."
+                  placeholder={t('q.writeSentence')}
                   className="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-amber-400 focus:outline-none text-base font-bold text-slate-800"
                 />
                 {!locked && <UmlautBar onInsert={insertUmlaut} />}
@@ -1250,7 +1255,7 @@ export function QuestionCard({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <p className="text-sm font-bold text-slate-600">
-                Tippe alle Wörter an, die <span className="text-amber-600">GROSS</span> geschrieben werden:
+                {t('q.capHow')}
               </p>
               <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
                 {(answer.capitalizedIndices ?? []).length} / {payload.capitalizeCount} markiert
@@ -1355,14 +1360,17 @@ export function QuestionCard({
                             }}
                             className={`arcade-btn py-2.5 px-3 rounded-xl border-2 border-b-4 font-extrabold text-sm cursor-pointer disabled:cursor-default ${btnStyle}`}
                           >
-                            {opt}
+                            {opt === 'Richtig' ? t('q.true') : t('q.false')}
                           </button>
                         );
                       })}
                     </div>
                     {locked && st.reason && (
                       <p className="text-xs font-bold text-slate-600">
-                        Begründung ({st.answer}): {st.reason}
+                        {t('q.reason', {
+                          answer: st.answer === 'Richtig' ? t('q.true') : t('q.false'),
+                        })}{' '}
+                        {st.reason}
                       </p>
                     )}
                   </div>

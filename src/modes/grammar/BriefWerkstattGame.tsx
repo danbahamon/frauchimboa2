@@ -11,6 +11,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeQuestion, PracticeVocabItem } from '../../types/practicePack';
 import { UmlautBar } from '../../components/UmlautBar';
@@ -50,6 +51,7 @@ export function BriefWerkstattGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const questions = useMemo(
     () =>
       flattenQuestions(pack)
@@ -240,7 +242,7 @@ export function BriefWerkstattGame({
     return (
       <GrammarSummaryCard
         title="Brief erfolgreich verfasst!"
-        subtitle="Dein Text und dein Wortschatz-Boost wurden gespeichert."
+        subtitle={t('game.brief-werkstatt.done')}
         scorePct={finalStats.scorePct}
         earnedPoints={finalStats.earnedPoints}
         totalPoints={finalStats.totalPoints}
@@ -265,8 +267,8 @@ export function BriefWerkstattGame({
     <div className="max-w-6xl mx-auto pb-10">
       <GrammarArcadeHeader
         title="Brief-Werkstatt"
-        subtitle={payload.title}
-        badgeText="✍️ Schreib-Studio"
+        subtitle={t('game.brief-werkstatt.how')}
+        badgeText={t('game.brief-werkstatt.subtitle')}
         xpEarned={liveXp}
         elapsedSec={elapsedSec}
         accentGradient="from-amber-500 to-rose-500"
@@ -280,7 +282,7 @@ export function BriefWerkstattGame({
             >
               {questions.map((q, idx) => (
                 <option key={q.id} value={idx}>
-                  Aufgabe {idx + 1}
+                  {t('common.taskProgress', { current: idx + 1, total: questions.length })}
                 </option>
               ))}
             </select>
@@ -496,14 +498,14 @@ export function BriefWerkstattGame({
           <div className="flex items-center justify-between gap-2 mb-2">
             <h3 className="font-display text-lg font-bold text-slate-800 flex items-center gap-1.5">
               <Flame className="w-5 h-5 text-amber-500 fill-amber-400" />
-              Vokabel-Booster
+              {t('tip.vocabTitle')}
             </h3>
             <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs">
-              +{bonusXpFromVocab} Bonus XP
+              {t('tip.bonusXp', { n: bonusXpFromVocab })}
             </span>
           </div>
           <p className="text-xs font-semibold text-slate-500 mb-3">
-            Tippe ein Wort an, um es direkt in deinen Brief einzufügen (+5 XP pro benutzter Vokabel!).
+            {t('tip.vocabBooster')}
           </p>
 
           <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 mb-3 w-full">
@@ -535,7 +537,7 @@ export function BriefWerkstattGame({
 
           {boosterVocab.length === 0 ? (
             <p className="text-xs text-slate-400 font-semibold py-4 text-center">
-              Keine Vokabeln im Paket hinterlegt.
+              {t('tip.noVocab')}
             </p>
           ) : (
             <div className="flex flex-wrap gap-2 max-h-[460px] overflow-y-auto pr-1">

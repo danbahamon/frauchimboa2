@@ -13,6 +13,7 @@ import {
 import type { PracticePack, PracticeVocabItem } from '../types/practicePack';
 import type { WortMonElement } from '../types/minigame';
 import type { PackProgressData } from '../utils/storage';
+import { useI18n } from '../i18n';
 import { playTap } from '../utils/sfx';
 import { speakGerman } from '../utils/tts';
 import {
@@ -51,6 +52,7 @@ function getGuardedVocab(
 }
 
 export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps) {
+  const { t } = useI18n();
   const [elementFilter, setElementFilter] = useState<ElementFilter>('all');
   const [onlyUnlocked, setOnlyUnlocked] = useState(false);
   const [selectedCreature, setSelectedCreature] = useState<WortMonCreature | null>(null);
@@ -145,16 +147,16 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
               </div>
 
               <h2 className="mt-1.5 text-xl font-black text-slate-900 sm:text-2xl">
-                Mein Wort-Dex ({unlockedCount} / {totalCount})
+                {t('dex.title', { have: unlockedCount, total: totalCount })}
               </h2>
 
               {!activeBuddy ? (
                 <p className="mt-1 text-xs font-medium text-slate-500">
-                  Beantworte 10 Aufgaben richtig, um dein erstes WortMon auszubrüten!
+                  {t('dex.noBuddy')}
                 </p>
               ) : (
                 <p className="mt-1 text-xs font-medium text-slate-500">
-                  Dein Aktiver Buddy feuert dich in allen Spielen &amp; der Prüfung an.
+                  {t('dex.hasBuddy')}
                 </p>
               )}
 
@@ -166,7 +168,11 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
                     {progress.wortmon.xp} XP
                   </span>
                   <span>
-                    {levelInfo.xpIntoLevel} / {levelInfo.xpForNextLevel} bis Lv. {levelInfo.level + 1}
+                    {t('dex.xpTo', {
+                      have: levelInfo.xpIntoLevel,
+                      need: levelInfo.xpForNextLevel,
+                      level: levelInfo.level + 1,
+                    })}
                   </span>
                 </div>
                 <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -186,21 +192,21 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
               <div className="mt-1 text-lg font-black text-slate-900">
                 {progress.wortmon.coins}
               </div>
-              <div className="text-[11px] font-bold text-amber-800">Münzen</div>
+              <div className="text-[11px] font-bold text-amber-800">{t('dex.coins')}</div>
             </div>
             <div className="rounded-2xl border border-rose-200 bg-rose-50/80 p-3 text-center">
               <Flame className="mx-auto h-5 w-5 text-rose-500" />
               <div className="mt-1 text-lg font-black text-slate-900">
                 {progress.wortmon.comboBest}
               </div>
-              <div className="text-[11px] font-bold text-rose-800">Beste Combo</div>
+              <div className="text-[11px] font-bold text-rose-800">{t('dex.bestCombo')}</div>
             </div>
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 text-center">
               <Award className="mx-auto h-5 w-5 text-emerald-600" />
               <div className="mt-1 text-lg font-black text-slate-900">
                 {earnedBadgesSet.size} / {WORTMON_BADGES.length}
               </div>
-              <div className="text-[11px] font-bold text-emerald-800">Orden</div>
+              <div className="text-[11px] font-bold text-emerald-800">{t('dex.badges')}</div>
             </div>
           </div>
         </div>
@@ -210,10 +216,8 @@ export function WortDexView({ pack, progress, onSelectBuddy }: WortDexViewProps)
       <section className="rounded-3xl border-2 border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-3.5 flex items-center justify-between">
           <div>
-            <h3 className="text-base font-black text-slate-900">Brut-Station (Wort-Eier)</h3>
-            <p className="text-xs font-medium text-slate-500">
-              Richtige Antworten lassen das passende Element-Ei schlüpfen (10 · 25 · 45 Antworten).
-            </p>
+            <h3 className="text-base font-black text-slate-900">{t('dex.eggsTitle')}</h3>
+            <p className="text-xs font-medium text-slate-500">{t('dex.eggsBody')}</p>
           </div>
         </div>
 

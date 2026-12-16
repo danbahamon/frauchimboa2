@@ -10,6 +10,7 @@ import {
 import type { PracticeVocabItem } from '../../types/practicePack';
 import type { ActiveBuddyInfo, WortMonElement } from '../../types/minigame';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
+import { useI18n } from '../../i18n';
 import { playTap } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 
@@ -104,6 +105,7 @@ export function SpeakButton({
   label?: string;
   className?: string;
 }) {
+  const { t } = useI18n();
   const sizeClass =
     size === 'sm'
       ? 'h-8 px-2.5 text-xs gap-1'
@@ -118,8 +120,8 @@ export function SpeakButton({
         e.stopPropagation();
         speakGerman(text);
       }}
-      title="Auf Deutsch anhören"
-      aria-label={`Vorlesen: ${text}`}
+      title={t('common.listen')}
+      aria-label={t('common.readAloud', { text })}
       className={`arcade-btn inline-flex items-center justify-center rounded-xl bg-white hover:bg-sky-50 text-sky-700 font-bold border-2 border-sky-200 border-b-4 border-b-sky-300 shadow-xs cursor-pointer ${sizeClass} ${className}`}
     >
       <Volume2 className={size === 'lg' ? 'w-5 h-5' : 'w-4 h-4'} />
@@ -141,6 +143,7 @@ export function GameHeader({
   onBack: () => void;
   rightSlot?: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4 bg-white/90 backdrop-blur-xs rounded-2xl border-2 border-slate-200 px-3.5 py-2.5 shadow-xs">
       <div className="flex items-center gap-2.5 min-w-0">
@@ -153,7 +156,7 @@ export function GameHeader({
           className="arcade-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border-2 border-slate-200 border-b-4 border-b-slate-300 cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span className="hidden sm:inline">Zurück</span>
+          <span className="hidden sm:inline">{t('common.back')}</span>
         </button>
         <div className="min-w-0">
           <h2 className="font-display text-lg sm:text-xl font-bold text-slate-800 truncate leading-tight">
@@ -172,7 +175,9 @@ export function GameHeader({
             className="animate-pop-in inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-extrabold text-xs sm:text-sm shadow-xs"
           >
             <Flame className="w-4 h-4 fill-yellow-200 text-yellow-100" />
-            <span>{combo}× Combo</span>
+            <span>
+              {combo}× {t('common.combo')}
+            </span>
           </div>
         )}
         {rightSlot}
@@ -204,15 +209,16 @@ export function GameSummaryCard({
   onRestart: () => void;
   onBack: () => void;
 }) {
+  const { t } = useI18n();
   const isGreat = scorePct >= 80;
   const headline =
     scorePct >= 90
-      ? 'Fantastisch! Meisterleistung!'
+      ? t('common.headline90')
       : scorePct >= 80
-        ? 'Super gemacht!'
+        ? t('common.headline80')
         : scorePct >= 55
-          ? 'Gute Runde! Weiter so!'
-          : 'Gutes Training! Gleich nochmal?';
+          ? t('common.headline55')
+          : t('common.headlineLow');
 
   return (
     <div className="max-w-xl mx-auto animate-pop-in">
@@ -240,25 +246,25 @@ export function GameSummaryCard({
         </h2>
         {activeBuddy && (
           <p className="text-sm font-semibold text-slate-500 mb-5">
-            {activeBuddy.name} jubelt dir zu!
+            {t('common.buddyCheers', { name: activeBuddy.name })}
           </p>
         )}
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           <div className="rounded-2xl bg-sky-50 border-2 border-sky-200 p-3">
-            <div className="text-xs font-bold text-sky-600 uppercase">Quote</div>
+            <div className="text-xs font-bold text-sky-600 uppercase">{t('common.quote')}</div>
             <div className="font-display text-2xl font-bold text-sky-800">
               {Math.round(scorePct)}%
             </div>
           </div>
           <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-3">
-            <div className="text-xs font-bold text-emerald-600 uppercase">Richtig</div>
+            <div className="text-xs font-bold text-emerald-600 uppercase">{t('common.correct')}</div>
             <div className="font-display text-2xl font-bold text-emerald-800">
               {correctCount}/{totalCount}
             </div>
           </div>
           <div className="rounded-2xl bg-amber-50 border-2 border-amber-200 p-3">
-            <div className="text-xs font-bold text-amber-600 uppercase">Best-Combo</div>
+            <div className="text-xs font-bold text-amber-600 uppercase">{t('common.bestCombo')}</div>
             <div className="font-display text-2xl font-bold text-amber-800">
               {bestCombo}×
             </div>
@@ -289,7 +295,7 @@ export function GameSummaryCard({
             className="arcade-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-base border-2 border-sky-600 border-b-4 border-b-sky-700 cursor-pointer"
           >
             <RotateCcw className="w-5 h-5" />
-            Nochmal spielen
+            {t('common.playAgain')}
           </button>
           <button
             type="button"
@@ -300,7 +306,7 @@ export function GameSummaryCard({
             className="arcade-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-base border-2 border-slate-300 border-b-4 border-b-slate-400 cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
-            Zurück zur Arcade
+            {t('common.backArcade')}
           </button>
         </div>
       </div>
@@ -317,6 +323,7 @@ export function EmptyDataFallback({
   message: string;
   onBack: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="max-w-lg mx-auto bg-white rounded-3xl border-2 border-slate-200 p-8 text-center shadow-sm">
       <h2 className="font-display text-2xl font-bold text-slate-800 mb-2">{title}</h2>
@@ -330,7 +337,7 @@ export function EmptyDataFallback({
         className="arcade-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold border-2 border-sky-600 border-b-4 border-b-sky-700 cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4" />
-        Zurück
+        {t('common.back')}
       </button>
     </div>
   );

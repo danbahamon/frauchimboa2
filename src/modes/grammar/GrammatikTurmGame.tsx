@@ -11,6 +11,7 @@ import {
   Volume2,
   Zap,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeQuestion } from '../../types/practicePack';
 import { UmlautBar } from '../../components/UmlautBar';
@@ -69,6 +70,7 @@ export function GrammatikTurmGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const questions = useMemo(() => {
     const flat = flattenQuestions(pack)
       .map((f) => f.question)
@@ -351,7 +353,7 @@ export function GrammatikTurmGame({
     <div className="max-w-3xl mx-auto pb-10">
       <GrammarArcadeHeader
         title="Grammatik-Turm"
-        subtitle={`Etage ${index + 1} · ${currentQuestion.generatorName}`}
+        subtitle={t('game.grammatik-turm.how')}
         badgeText="Monster-Kampf"
         currentStep={index}
         totalSteps={questions.length}
@@ -457,7 +459,7 @@ export function GrammatikTurmGame({
               }`}
             >
               <MousePointerClick className="w-4 h-4 text-sky-500" />
-              Auswahl (1×)
+              {t('common.modeChoice')}
             </button>
             <button
               type="button"
@@ -473,7 +475,7 @@ export function GrammatikTurmGame({
               }`}
             >
               <Zap className="w-4 h-4" />
-              Tippen (2× Krit!)
+              {t('common.modeTypeCrit')}
             </button>
           </div>
 

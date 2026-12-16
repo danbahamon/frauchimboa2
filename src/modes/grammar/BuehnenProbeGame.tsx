@@ -14,6 +14,7 @@ import {
   Trash2,
   Volume2,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeQuestion } from '../../types/practicePack';
 import { UmlautBar } from '../../components/UmlautBar';
@@ -52,6 +53,7 @@ export function BuehnenProbeGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const questions = useMemo(
     () =>
       flattenQuestions(pack)
@@ -323,7 +325,7 @@ export function BuehnenProbeGame({
     return (
       <GrammarSummaryCard
         title="Bühnen-Probe erfolgreich!"
-        subtitle={`Du bist bereit für deine Präsentation über ${payload.country}!`}
+        subtitle={t('game.buehnen-probe.ready', { country: payload.country })}
         scorePct={finalStats.scorePct}
         earnedPoints={finalStats.earnedPoints}
         totalPoints={finalStats.totalPoints}
@@ -347,7 +349,11 @@ export function BuehnenProbeGame({
     <div className="max-w-5xl mx-auto pb-10">
       <GrammarArcadeHeader
         title="Bühnen-Probe"
-        subtitle={`Präsentation: ${payload.country} · ${rehearsedCards.size} / ${cards.length} Karten geübt`}
+        subtitle={t('game.buehnen-probe.progress', {
+          country: payload.country,
+          done: rehearsedCards.size,
+          total: cards.length,
+        })}
         badgeText="🎤 Stage Cards"
         currentStep={cardIndex}
         totalSteps={cards.length}
@@ -505,7 +511,7 @@ export function BuehnenProbeGame({
                   className="arcade-btn inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 font-extrabold text-sm border-2 border-slate-200 border-b-4 border-b-slate-300 cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  Zurück
+                  {t('common.back')}
                 </button>
 
                 <button
@@ -530,7 +536,7 @@ export function BuehnenProbeGame({
                   }}
                   className="arcade-btn inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 disabled:opacity-40 text-white font-extrabold text-sm border-2 border-rose-600 border-b-4 border-b-rose-800 cursor-pointer"
                 >
-                  Weiter
+                  {t('common.next')}
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>

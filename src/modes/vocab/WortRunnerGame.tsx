@@ -4,6 +4,7 @@ import type { MinigameProps } from '../../types/minigame';
 import type { WortMonElement } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
 import { shuffleArray } from '../../utils/grading';
+import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
@@ -126,6 +127,7 @@ export function WortRunnerGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const [direction, setDirection] = useState<'es_to_de' | 'de_to_es'>('es_to_de');
   const [seed, setSeed] = useState(0);
   const rounds = useMemo(
@@ -367,7 +369,7 @@ export function WortRunnerGame({
     <div className="max-w-2xl mx-auto">
       <GameHeader
         title="Wort-Runner"
-        subtitle="Wechsle die Spur und durchbrich das richtige Übersetzungs-Tor!"
+        subtitle={t('game.wort-runner.how')}
         combo={combo}
         onBack={onBack}
         rightSlot={
@@ -574,7 +576,7 @@ export function WortRunnerGame({
                     : 'bg-slate-700 text-slate-200 border-slate-600 border-b-slate-900 hover:bg-slate-600'
                 }`}
               >
-                Spur {idx + 1}
+                {t('common.lane', { n: idx + 1 })}
               </button>
             ))}
           </div>
@@ -591,10 +593,10 @@ export function WortRunnerGame({
       </div>
 
       <p className="text-center text-xs font-semibold text-slate-500 mt-3">
-        Tipp: Tippe auf eine Spur zum Wechseln (erneut tippen = sofort durchbrechen) oder nutze{' '}
+        {t('tip.runner')}{' '}
         <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">←</kbd>{' '}
         <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">→</kbd> +{' '}
-        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">Leertaste</kbd>.
+        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">{t('common.space')}</kbd>.
       </p>
     </div>
   );

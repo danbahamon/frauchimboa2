@@ -18,6 +18,14 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { translate, UiLangProvider, type UiLang } from './i18n';
+import {
+  ALL_FREE_A2_VOCAB,
+  FREE_VOCAB_CATEGORY_COUNTS,
+  buildFreeVocabPack,
+  isFreeVocabPack,
+} from './data/freeVocabPack';
+import { VOCAB_CATEGORIES, type VocabCategoryId } from './data/germanVocab';
 import type { PracticePack } from './types/practicePack';
 import type { CompleteSessionInput, RecordAttemptInput } from './types/minigame';
 import { ConfettiBurst } from './components/ConfettiBurst';
@@ -84,6 +92,7 @@ export default function App() {
   const [loadErrors, setLoadErrors] = useState<string[]>([]);
 
   const [selectedPack, setSelectedPack] = useState<PracticePack | null>(null);
+  const [freeVocabCategory, setFreeVocabCategory] = useState<VocabCategoryId>('all');
   const [packProgress, setPackProgress] = useState<PackProgressData | null>(null);
   const [activeTab, setActiveTab] = useState<DashboardTab>('pruefung');
   const [activeActivity, setActiveActivity] = useState<ActiveActivity | null>(null);
@@ -135,7 +144,18 @@ export default function App() {
     []
   );
 
-  const handleSelectPack = (pack: PracticePack) => {
+  const setUiLang = (nextLang: UiLang) => {
+    const updated = { ...settings, uiLang: nextLang };
+    setSettings(updated);
+    saveSettings(updated);
+    if (isFreeVocabPack(selectedPackRef.current)) {
+      const rebuilt = buildFreeVocabPack(freeVocabCategory, nextLang);
+      selectedPackRef.current = rebuilt;
+      setSelectedPack(rebuilt);
+    }
+  };
+
+  const handleSelectPack = (pack: PracticePack, tab: DashboardTab = 'spiele') => {
     stopSpeaking();
     sessionComboRef.current = 0;
     const loaded = loadPackProgress(pack.id);
@@ -144,24 +164,26 @@ export default function App() {
     progressRef.current = evaluated.updatedProgress;
     setSelectedPack(pack);
     setPackProgress(evaluated.updatedProgress);
-    setActiveTab('pruefung');
+    setActiveTab(tab);
     setActiveActivity(null);
     if (evaluated.changed) {
       enqueueProgressionEvents(evaluated);
     }
   };
 
-  const handleAddPacks = (newPacks: PracticePack[]) => {
-    setPacks((prev) => {
-      const byId = new Map(prev.map((p) => [p.id, p]));
-      for (const p of newPacks) {
-        byId.set(p.id, p);
-      }
-      return Array.from(byId.values());
-    });
-    if (newPacks.length === 1) {
-      handleSelectPack(newPacks[0]);
-    }
+  const handleSelectFreeVocab = (category: VocabCategoryId) => {
+    const currentLang = settings.uiLang === 'de' ? 'de' : 'es';
+    setFreeVocabCategory(category);
+    const pack = buildFreeVocabPack(category, currentLang);
+    handleSelectPack(pack, 'spiele');
+  };
+
+  const handleChangeFreeVocabCategory = (category: VocabCategoryId) => {
+    const currentLang = settings.uiLang === 'de' ? 'de' : 'es';
+    setFreeVocabCategory(category);
+    const pack = buildFreeVocabPack(category, currentLang);
+    selectedPackRef.current = pack;
+    setSelectedPack(pack);
   };
 
   const startActivity = useCallback((activity: ActiveActivity) => {
@@ -287,6 +309,9 @@ export default function App() {
 
   const currentCelebration = celebrationQueue[0] ?? null;
   const currentBadgeToast = badgeToastQueue[0] ?? null;
+  const isFreeVocab = isFreeVocabPack(selectedPack);
+  const lang = settings.uiLang === 'de' ? 'de' : 'es';
+  const tr = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
 
   const renderActiveActivity = () => {
     if (!selectedPack || !activeActivity) return null;
@@ -346,6 +371,7 @@ export default function App() {
   };
 
   return (
+    <UiLangProvider lang={lang} setLang={setUiLang}>
     <div className="min-h-screen flex flex-col">
       {/* Global Confetti for Egg Hatches, Evolutions & Badges */}
       <ConfettiBurst active={celebrationQueue.length > 0 || badgeToastQueue.length > 0} />
@@ -365,7 +391,7 @@ export default function App() {
                   setSelectedPack(null);
                   setPackProgress(null);
                 }}
-                title="Zur Paket-Bibliothek"
+                title={tr('header.backLibrary')}
                 className="arcade-btn p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -398,7 +424,10 @@ export default function App() {
                   setActiveActivity(null);
                   setActiveTab('wortmons');
                 }}
-                title={`Aktiver Buddy: ${activeBuddy.name} (Stufe ${activeBuddy.stage})`}
+                title={tr('header.buddyTitle', {
+                  name: activeBuddy.name,
+                  stage: activeBuddy.stage,
+                })}
                 className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-extrabold text-amber-900 cursor-pointer transition"
               >
                 <img
@@ -417,7 +446,7 @@ export default function App() {
                 type="text"
                 value={settings.studentName}
                 onChange={(e) => updateStudentName(e.target.value)}
-                placeholder="Dein Name..."
+                placeholder={tr('header.namePlaceholder')}
                 className="bg-transparent focus:outline-none w-24 text-slate-800 placeholder:text-slate-400"
               />
             </label>
@@ -436,11 +465,38 @@ export default function App() {
               </div>
             )}
 
-            {/* German TTS Mute Toggle */}
+            <div
+              className="inline-flex rounded-xl border-2 border-slate-200 overflow-hidden"
+              role="group"
+              aria-label={tr('header.langGroup')}
+            >
+              {(['es', 'de'] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => {
+                    if (lang === code) return;
+                    playTap();
+                    setUiLang(code);
+                  }}
+                  className={`px-2.5 py-1.5 text-xs font-extrabold cursor-pointer ${
+                    lang === code
+                      ? 'bg-indigo-500 text-white'
+                      : 'bg-white text-slate-500 hover:bg-slate-50'
+                  }`}
+                  aria-pressed={lang === code}
+                >
+                  {code === 'es' ? 'ES' : 'DE'}
+                </button>
+              ))}
+            </div>
+
+            {/* German TTS Mute Toggle — audio only, not the UI language */}
             <button
               type="button"
               onClick={toggleTts}
-              title={settings.ttsMuted ? 'Vorlesen (de-DE) aktivieren' : 'Vorlesen stummschalten'}
+              title={settings.ttsMuted ? tr('header.ttsOn') : tr('header.ttsOff')}
+              aria-label={settings.ttsMuted ? tr('header.ttsOn') : tr('header.ttsOff')}
               className={`arcade-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer ${
                 settings.ttsMuted
                   ? 'bg-slate-100 border-slate-200 text-slate-400'
@@ -448,14 +504,13 @@ export default function App() {
               }`}
             >
               {settings.ttsMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              <span className="hidden sm:inline">DE</span>
             </button>
 
             {/* Arcade SFX Mute Toggle */}
             <button
               type="button"
               onClick={toggleSfx}
-              title={settings.sfxMuted ? 'Arcade-Sounds aktivieren' : 'Arcade-Sounds stummschalten'}
+              title={settings.sfxMuted ? tr('header.sfxOn') : tr('header.sfxOff')}
               className={`arcade-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer ${
                 settings.sfxMuted
                   ? 'bg-slate-100 border-slate-200 text-slate-400'
@@ -463,7 +518,9 @@ export default function App() {
               }`}
             >
               <Sparkles className="w-4 h-4" />
-              <span className="hidden sm:inline">{settings.sfxMuted ? 'Aus' : 'SFX'}</span>
+              <span className="hidden sm:inline">
+                {settings.sfxMuted ? tr('header.sfxOffLabel') : tr('header.sfxOnLabel')}
+              </span>
             </button>
           </div>
         </div>
@@ -477,19 +534,26 @@ export default function App() {
             loading={loadingPacks}
             loadErrors={loadErrors}
             onSelectPack={handleSelectPack}
-            onAddPacks={handleAddPacks}
+            onSelectFreeVocab={handleSelectFreeVocab}
           />
         ) : activeActivity ? (
           renderActiveActivity()
         ) : (
           <div className="space-y-6 animate-pop-in">
-            {/* Pack Header Summary & 3 Tabs */}
+            {/* Pack Header Summary & Tabs */}
             <div className="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm space-y-5 print:hidden">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold mb-1.5">
-                    {selectedPack.subject === 'deutsch' ? 'Deutsch' : 'Mathematik'} · Klasse{' '}
-                    {selectedPack.grade}
+                  <span
+                    className={`inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-1.5 ${
+                      isFreeVocab
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {isFreeVocab
+                      ? tr('dash.freeVocabBadge')
+                      : `${selectedPack.subject === 'deutsch' ? tr('lib.subjectDeutsch') : tr('lib.subjectMath')} · ${tr('lib.grade', { n: selectedPack.grade })}`}
                   </span>
                   <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-800">
                     {selectedPack.title}
@@ -501,35 +565,59 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-3 bg-slate-50 px-4 py-2.5 rounded-2xl border border-slate-200">
-                  <div>
-                    <div className="text-xs font-bold text-slate-500">Bereitschaft</div>
-                    <div className="font-display text-2xl font-bold text-emerald-600">
-                      {readinessScore}%
+                {isFreeVocab ? (
+                  <div className="flex items-center gap-3 bg-emerald-50/70 px-4 py-2.5 rounded-2xl border border-emerald-200">
+                    <div>
+                      <div className="text-xs font-bold text-emerald-700">
+                        {tr('dash.freeVocabTheme')}
+                      </div>
+                      <div className="font-display text-xl font-bold text-emerald-800">
+                        {tr('dash.freeVocabCount', { n: selectedPack.vocabulary.length })}
+                      </div>
                     </div>
                   </div>
-                  <div className="h-10 w-px bg-slate-200" />
-                  <div>
-                    <div className="text-xs font-bold text-slate-500">Umfang</div>
-                    <div className="text-sm font-extrabold text-slate-700">
-                      {selectedPack.questionCount} Aufgaben · {selectedPack.totalPoints} P.
+                ) : (
+                  <div className="flex items-center gap-3 bg-slate-50 px-4 py-2.5 rounded-2xl border border-slate-200">
+                    <div>
+                      <div className="text-xs font-bold text-slate-500">{tr('dash.readiness')}</div>
+                      <div className="font-display text-2xl font-bold text-emerald-600">
+                        {readinessScore}%
+                      </div>
+                    </div>
+                    <div className="h-10 w-px bg-slate-200" />
+                    <div>
+                      <div className="text-xs font-bold text-slate-500">{tr('dash.scope')}</div>
+                      <div className="text-sm font-extrabold text-slate-700">
+                        {tr('dash.scopeDetail', {
+                          tasks: selectedPack.questionCount,
+                          points: selectedPack.totalPoints,
+                        })}
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
 
-              {/* 3 Main Tabs */}
-              <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-slate-100">
+              {/* Main Tabs */}
+              <div
+                className={`grid gap-2 p-1.5 rounded-2xl bg-slate-100 ${
+                  isFreeVocab ? 'grid-cols-2' : 'grid-cols-3'
+                }`}
+              >
                 {(
                   [
-                    { id: 'pruefung', label: 'Prüfung', icon: ClipboardCheck },
                     {
-                      id: 'spiele',
-                      label: `Spiele (${availableVocabGames.length + availableGrammarGames.length})`,
+                      id: 'spiele' as const,
+                      label: tr('dash.tabGames', {
+                        n: availableVocabGames.length + availableGrammarGames.length,
+                      }),
                       icon: Gamepad2,
                     },
-                    { id: 'wortmons', label: 'Meine WortMons & Bericht', icon: Award },
-                  ] as const
+                    ...(!isFreeVocab
+                      ? [{ id: 'pruefung' as const, label: tr('dash.tabExam'), icon: ClipboardCheck }]
+                      : []),
+                    { id: 'wortmons' as const, label: tr('dash.tabDex'), icon: Award },
+                  ]
                 ).map((tab) => {
                   const Icon = tab.icon;
                   const active = activeTab === tab.id;
@@ -563,14 +651,13 @@ export default function App() {
                   <div className="bg-gradient-to-br from-emerald-50 to-sky-50 rounded-3xl border-2 border-emerald-200 p-5 flex flex-col justify-between gap-4">
                     <div className="space-y-2">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500 text-white text-xs font-extrabold">
-                        <Sparkles className="w-3.5 h-3.5" /> Empfohlen zum Start
+                        <Sparkles className="w-3.5 h-3.5" /> {tr('dash.recommended')}
                       </span>
                       <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-800">
-                        Trainingsmodus
+                        {tr('dash.trainingTitle')}
                       </h2>
                       <p className="text-xs sm:text-sm font-semibold text-slate-600">
-                        Eine Aufgabe pro Bildschirm, blitzschnelle Tap-Steuerung, Vorlesefunktion,
-                        Tipps, Erklärungen und Combo-XP!
+                        {tr('dash.trainingBody')}
                       </p>
                     </div>
                     <button
@@ -578,22 +665,21 @@ export default function App() {
                       onClick={() => startActivity({ kind: 'runner', mode: 'training' })}
                       className="arcade-btn w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-sm border-2 border-emerald-600 border-b-4 cursor-pointer"
                     >
-                      <Play className="w-4 h-4 fill-current" /> Alle {selectedPack.questionCount}{' '}
-                      Aufgaben
+                      <Play className="w-4 h-4 fill-current" />{' '}
+                      {tr('dash.trainingCta', { n: selectedPack.questionCount })}
                     </button>
                   </div>
 
                   <div className="bg-gradient-to-br from-rose-50 to-amber-50 rounded-3xl border-2 border-rose-200 p-5 flex flex-col justify-between gap-4">
                     <div className="space-y-2">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500 text-white text-xs font-extrabold">
-                        <Swords className="w-3.5 h-3.5" /> Endboss-Kampf
+                        <Swords className="w-3.5 h-3.5" /> {tr('dash.boss')}
                       </span>
                       <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-800">
-                        Prüfungsmodus
+                        {tr('dash.examTitle')}
                       </h2>
                       <p className="text-xs sm:text-sm font-semibold text-slate-600">
-                        Realistische Simulation mit Timer ({selectedPack.estimatedMinutes} Min.),
-                        ohne Tipps, exakter Punktewertung und Gym-Orden ab 80%!
+                        {tr('dash.examBody', { n: selectedPack.estimatedMinutes })}
                       </p>
                     </div>
                     <button
@@ -601,21 +687,20 @@ export default function App() {
                       onClick={() => startActivity({ kind: 'runner', mode: 'exam' })}
                       className="arcade-btn w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-sm border-2 border-rose-600 border-b-4 cursor-pointer"
                     >
-                      <Swords className="w-4 h-4" /> Boss-Battle starten
+                      <Swords className="w-4 h-4" /> {tr('dash.examCta')}
                     </button>
                   </div>
 
                   <div className="bg-gradient-to-br from-violet-50 to-amber-50 rounded-3xl border-2 border-violet-200 p-5 flex flex-col justify-between gap-4">
                     <div className="space-y-2">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500 text-white text-xs font-extrabold">
-                        <Target className="w-3.5 h-3.5" /> Adaptiver Booster
+                        <Target className="w-3.5 h-3.5" /> {tr('dash.booster')}
                       </span>
                       <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-800">
-                        Schwächen-Trainer
+                        {tr('dash.drillTitle')}
                       </h2>
                       <p className="text-xs sm:text-sm font-semibold text-slate-600">
-                        Zieht automatisch deine schwächsten Kompetenzen und noch unsichere Vokabeln
-                        in eine schnelle 10-Fragen-Runde!
+                        {tr('dash.drillBody')}
                       </p>
                     </div>
                     <button
@@ -623,7 +708,7 @@ export default function App() {
                       onClick={() => startActivity({ kind: 'smart-drill' })}
                       className="arcade-btn w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-violet-500 hover:bg-violet-400 text-white font-extrabold text-sm border-2 border-violet-600 border-b-4 cursor-pointer"
                     >
-                      <Target className="w-4 h-4" /> 10er-Drill starten
+                      <Target className="w-4 h-4" /> {tr('dash.drillCta')}
                     </button>
                   </div>
                 </div>
@@ -632,7 +717,7 @@ export default function App() {
                 <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-xl font-bold text-slate-800">
-                      Nach Aufgabenteil üben ({selectedPack.sections.length} Teile)
+                      {tr('dash.sectionsTitle', { n: selectedPack.sections.length })}
                     </h3>
                   </div>
 
@@ -650,8 +735,16 @@ export default function App() {
                             <h4 className="font-extrabold text-slate-800">{sec.title}</h4>
                           </div>
                           <p className="text-xs font-semibold text-slate-500">
-                            {sec.questions.length} Aufgaben · {sec.pointsTotal} Punkte ·{' '}
-                            {sec.generatorName}
+                            {tr(
+                              sec.questions.length === 1
+                                ? 'dash.sectionMetaOne'
+                                : 'dash.sectionMeta',
+                              {
+                                tasks: sec.questions.length,
+                                points: sec.pointsTotal,
+                                name: sec.generatorName,
+                              }
+                            )}
                           </p>
                         </div>
 
@@ -662,7 +755,7 @@ export default function App() {
                           }
                           className="arcade-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-sky-50 text-sky-700 font-extrabold text-xs border-2 border-sky-200 border-b-4 cursor-pointer"
                         >
-                          <BookOpen className="w-3.5 h-3.5" /> Üben
+                          <BookOpen className="w-3.5 h-3.5" /> {tr('dash.practiceSection')}
                         </button>
                       </div>
                     ))}
@@ -674,21 +767,71 @@ export default function App() {
             {/* TAB 2: SPIELE (WORTMON MINIGAME ARCADE) */}
             {activeTab === 'spiele' && (
               <div className="space-y-6">
+                {isFreeVocab ? (
+                  <div className="bg-white rounded-3xl border-2 border-emerald-200 p-4 sm:p-5 space-y-2.5">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                      {tr('dash.freeVocabSwitch')}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playTap();
+                          handleChangeFreeVocabCategory('all');
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                          freeVocabCategory === 'all'
+                            ? 'bg-emerald-500 text-white border-emerald-600'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'
+                        }`}
+                      >
+                        <span>{tr('lib.freeVocabAll')}</span>
+                        <span className="text-[10px] opacity-80">{ALL_FREE_A2_VOCAB.length}</span>
+                      </button>
+                      {VOCAB_CATEGORIES.map((cat) => {
+                        const active = freeVocabCategory === cat.id;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => {
+                              playTap();
+                              handleChangeFreeVocabCategory(cat.id);
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                              active
+                                ? 'bg-emerald-500 text-white border-emerald-600'
+                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'
+                            }`}
+                          >
+                            <span>{lang === 'de' ? cat.labelDe : cat.labelEs}</span>
+                            <span className="text-[10px] opacity-80">
+                              {FREE_VOCAB_CATEGORY_COUNTS[cat.id] ?? 0}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="rounded-2xl border-2 border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-900">
+                    {tr('dash.gamesLead')}
+                  </p>
+                )}
                 {/* Vocab Arcade Section */}
                 {availableVocabGames.length > 0 && (
                   <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h2 className="font-display text-2xl font-bold text-slate-800">
-                          Wortschatz-Arcade
+                          {tr('dash.vocabArcade')}
                         </h2>
                         <p className="text-sm font-semibold text-slate-500">
-                          Jede richtige Antwort brütet deine blauen, roten &amp; grünen Wort-Eier
-                          aus!
+                          {tr('dash.vocabArcadeBody')}
                         </p>
                       </div>
                       <span className="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">
-                        {availableVocabGames.length} Spiele freigeschaltet
+                        {tr('dash.gamesUnlocked', { n: availableVocabGames.length })}
                       </span>
                     </div>
 
@@ -703,7 +846,7 @@ export default function App() {
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                               <span className="px-2 py-0.5 rounded-full bg-white/80 text-[10px] font-extrabold uppercase tracking-wide">
-                                {game.badgeText}
+                                {tr(`game.${game.id}.badge`)}
                               </span>
                               <Gamepad2 className="w-4 h-4 opacity-60 shrink-0 group-hover:scale-110 transition" />
                             </div>
@@ -711,15 +854,15 @@ export default function App() {
                               {game.title}
                             </div>
                             <div className="text-[11px] font-extrabold opacity-75">
-                              {game.subtitle}
+                              {tr(`game.${game.id}.subtitle`)}
                             </div>
                             <p className="text-xs font-semibold opacity-85 leading-snug">
-                              {game.description}
+                              {tr(`game.${game.id}.blurb`)}
                             </p>
                           </div>
 
                           <div className="inline-flex items-center gap-1.5 text-xs font-extrabold pt-1">
-                            <Play className="w-3.5 h-3.5 fill-current" /> Spielen
+                            <Play className="w-3.5 h-3.5 fill-current" /> {tr('dash.play')}
                           </div>
                         </button>
                       ))}
@@ -733,15 +876,14 @@ export default function App() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h2 className="font-display text-2xl font-bold text-slate-800">
-                          Grammatik- &amp; Prüfungs-Arcade
+                          {tr('dash.grammarArcade')}
                         </h2>
                         <p className="text-sm font-semibold text-slate-500">
-                          Trainiere Verben, Satzklammer, Nebensätze, Lesen, Schreiben &amp; Sprechen
-                          für goldene Grammatik-Eier!
+                          {tr('dash.grammarArcadeBody')}
                         </p>
                       </div>
                       <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
-                        {availableGrammarGames.length} Spiele freigeschaltet
+                        {tr('dash.gamesUnlocked', { n: availableGrammarGames.length })}
                       </span>
                     </div>
 
@@ -756,7 +898,7 @@ export default function App() {
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                               <span className="px-2 py-0.5 rounded-full bg-white/80 text-[10px] font-extrabold uppercase tracking-wide">
-                                {game.badgeText}
+                                {tr(`game.${game.id}.badge`)}
                               </span>
                               <Swords className="w-4 h-4 opacity-60 shrink-0 group-hover:scale-110 transition" />
                             </div>
@@ -764,15 +906,15 @@ export default function App() {
                               {game.title}
                             </div>
                             <div className="text-[11px] font-extrabold opacity-75">
-                              {game.subtitle}
+                              {tr(`game.${game.id}.subtitle`)}
                             </div>
                             <p className="text-xs font-semibold opacity-85 leading-snug">
-                              {game.description}
+                              {tr(`game.${game.id}.blurb`)}
                             </p>
                           </div>
 
                           <div className="inline-flex items-center gap-1.5 text-xs font-extrabold pt-1">
-                            <Play className="w-3.5 h-3.5 fill-current" /> Spielen
+                            <Play className="w-3.5 h-3.5 fill-current" /> {tr('dash.play')}
                           </div>
                         </button>
                       ))}
@@ -781,29 +923,30 @@ export default function App() {
                 )}
 
                 {/* Smart Drill Banner inside Arcade */}
-                <div className="bg-gradient-to-r from-violet-50 via-white to-amber-50 rounded-3xl border-2 border-violet-200 p-5 flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-violet-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-                      <Target className="w-6 h-6" />
+                {!isFreeVocab && (
+                  <div className="bg-gradient-to-r from-violet-50 via-white to-amber-50 rounded-3xl border-2 border-violet-200 p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-12 h-12 rounded-2xl bg-violet-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <Target className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="font-display text-lg font-bold text-slate-800">
+                          {tr('dash.drillBannerTitle')}
+                        </h3>
+                        <p className="text-xs sm:text-sm font-semibold text-slate-600">
+                          {tr('dash.drillBannerBody')}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="font-display text-lg font-bold text-slate-800">
-                        Schwächen-Trainer (Smart Drill)
-                      </h3>
-                      <p className="text-xs sm:text-sm font-semibold text-slate-600">
-                        Nicht sicher, welches Spiel als Nächstes? Trainiere gezielt deine 10
-                        wichtigsten Schwachstellen!
-                      </p>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => startActivity({ kind: 'smart-drill' })}
+                      className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-violet-500 hover:bg-violet-400 text-white font-extrabold text-sm border-2 border-violet-600 border-b-4 cursor-pointer"
+                    >
+                      <Play className="w-4 h-4 fill-current" /> {tr('dash.drillStart')}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => startActivity({ kind: 'smart-drill' })}
-                    className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-violet-500 hover:bg-violet-400 text-white font-extrabold text-sm border-2 border-violet-600 border-b-4 cursor-pointer"
-                  >
-                    <Play className="w-4 h-4 fill-current" /> Smart Drill starten
-                  </button>
-                </div>
+                )}
               </div>
             )}
 
@@ -818,14 +961,14 @@ export default function App() {
                       onClick={() => playTap()}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold transition"
                     >
-                      <Award className="w-4 h-4" /> Wort-Dex &amp; Eier
+                      <Award className="w-4 h-4" /> {tr('dash.dexLink')}
                     </a>
                     <a
                       href="#analytics-section"
                       onClick={() => playTap()}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-extrabold transition"
                     >
-                      <TrendingUp className="w-4 h-4" /> Lernstand &amp; Heatlist
+                      <TrendingUp className="w-4 h-4" /> {tr('dash.analyticsLink')}
                     </a>
                   </div>
                   <button
@@ -836,7 +979,7 @@ export default function App() {
                     }}
                     className="arcade-btn inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold border-2 border-amber-500 border-b-4 cursor-pointer"
                   >
-                    <Printer className="w-4 h-4" /> Lernbericht drucken / PDF
+                    <Printer className="w-4 h-4" /> {tr('dash.print')}
                   </button>
                 </div>
 
@@ -856,7 +999,9 @@ export default function App() {
                     progress={packProgress}
                     settings={settings}
                     onUpdateSettings={handleUpdateSettings}
-                    onStartSmartDrill={() => startActivity({ kind: 'smart-drill' })}
+                    onStartSmartDrill={
+                      isFreeVocab ? undefined : () => startActivity({ kind: 'smart-drill' })
+                    }
                   />
                 </div>
               </div>
@@ -899,7 +1044,7 @@ export default function App() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
-                Neuer Orden freigeschaltet!
+                {tr('dash.badgeUnlocked')}
               </div>
               <div className="font-display text-base font-bold text-slate-900 truncate">
                 {currentBadgeToast.name}
@@ -908,13 +1053,13 @@ export default function App() {
                 {currentBadgeToast.descriptionDe}
               </p>
               <div className="text-[11px] font-extrabold text-emerald-700 mt-0.5">
-                +100 XP · +50 Münzen
+                {tr('dash.badgeReward')}
               </div>
             </div>
             <button
               type="button"
               onClick={dismissBadgeToast}
-              aria-label="Schließen"
+              aria-label={tr('dash.close')}
               className="p-1.5 rounded-full bg-white/60 hover:bg-white text-slate-600 cursor-pointer shrink-0 self-start"
             >
               <X className="w-4 h-4" />
@@ -923,5 +1068,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </UiLangProvider>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Sparkles, Star, X } from 'lucide-react';
+import { useI18n } from '../i18n';
 import { playFanfare, playTap } from '../utils/sfx';
 import { ELEMENT_META, getEggByElement, type WortMonCreature } from './catalog';
 
@@ -21,6 +22,7 @@ const CONFETTI_PIECES = [
 ];
 
 export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalProps) {
+  const { t } = useI18n();
   const [phase, setPhase] = useState<'egg' | 'cracking' | 'hatched'>('egg');
   const [buddySelected, setBuddySelected] = useState(false);
 
@@ -118,7 +120,7 @@ export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalPr
                 type="button"
                 onClick={triggerHatch}
                 className="group relative flex h-52 w-52 items-center justify-center rounded-full bg-white/80 shadow-inner ring-4 ring-white transition hover:scale-105 focus:outline-none"
-                aria-label="Ei antippen zum Ausbrüten"
+                aria-label={t('egg.aria')}
               >
                 <img
                   src={egg.imagePath}
@@ -138,9 +140,7 @@ export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalPr
 
               <h3 className="mt-5 text-2xl font-black text-slate-800">{egg.name}</h3>
               <p className="mt-1 text-sm font-medium text-slate-600">
-                {phase === 'cracking'
-                  ? 'Knack... gleich ist es soweit!'
-                  : 'Tippe auf das Ei, um dein neues WortMon auszubrüten!'}
+                {phase === 'cracking' ? t('egg.crack') : t('egg.tap')}
               </p>
 
               <button
@@ -149,7 +149,7 @@ export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalPr
                 disabled={phase === 'cracking'}
                 className={`mt-6 w-full rounded-2xl border-b-4 px-6 py-3.5 text-base font-extrabold text-white shadow-md transition active:translate-y-0.5 active:border-b-0 disabled:opacity-60 ${theme.buttonBg}`}
               >
-                {phase === 'cracking' ? 'Schlüpft...' : 'Ei ausbrüten!'}
+                {phase === 'cracking' ? t('egg.hatching') : t('egg.hatch')}
               </button>
             </>
           ) : (
@@ -204,7 +204,7 @@ export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalPr
                     className={`flex flex-1 items-center justify-center gap-2 rounded-2xl border-b-4 px-4 py-3 text-sm font-extrabold text-white transition active:translate-y-0.5 active:border-b-0 disabled:opacity-75 ${theme.buttonBg}`}
                   >
                     <Star className="h-4 w-4 fill-current" />
-                    {buddySelected ? 'Aktiver Buddy!' : 'Als Buddy wählen'}
+                    {buddySelected ? t('egg.buddyOn') : t('egg.pickBuddy')}
                   </button>
                 )}
                 <button
@@ -215,7 +215,7 @@ export function EggHatchModal({ creature, onSetBuddy, onClose }: EggHatchModalPr
                   }}
                   className="flex-1 rounded-2xl border-2 border-slate-200 border-b-4 bg-white px-4 py-3 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 active:translate-y-0.5 active:border-b-2"
                 >
-                  Weiter
+                  {t('common.next')}
                 </button>
               </div>
             </>

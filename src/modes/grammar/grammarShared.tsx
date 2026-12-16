@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { ActiveBuddyInfo } from '../../types/minigame';
 import { ConfettiBurst } from '../../components/ConfettiBurst';
+import { useI18n } from '../../i18n';
 import { playTap } from '../../utils/sfx';
 import { formatDuration } from '../../utils/storage';
 
@@ -39,6 +40,7 @@ export function GrammarArcadeHeader({
   onBack,
   rightSlot,
 }: GrammarArcadeHeaderProps) {
+  const { t } = useI18n();
   const pct =
     currentStep !== undefined && totalSteps && totalSteps > 0
       ? Math.min(100, Math.round((currentStep / totalSteps) * 100))
@@ -57,7 +59,7 @@ export function GrammarArcadeHeader({
             className="arcade-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm border-2 border-slate-200 border-b-4 border-b-slate-300 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Zurück
+            {t('common.back')}
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -84,7 +86,7 @@ export function GrammarArcadeHeader({
           {combo > 0 && (
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-orange-100 text-orange-700 font-extrabold text-xs border border-orange-200 animate-pop-in">
               <Flame className="w-3.5 h-3.5 text-orange-500 fill-orange-500" />
-              {combo}× Combo
+              {combo}× {t('common.combo')}
             </span>
           )}
           {xpEarned > 0 && (
@@ -105,7 +107,10 @@ export function GrammarArcadeHeader({
         <div className="mt-3">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-1">
             <span>
-              Aufgabe {Math.min(currentStep + 1, totalSteps)} / {totalSteps}
+              {t('common.taskProgress', {
+                current: Math.min(currentStep + 1, totalSteps),
+                total: totalSteps,
+              })}
             </span>
             <span>{pct}%</span>
           </div>
@@ -128,6 +133,7 @@ interface GrammarEmptyStateProps {
 }
 
 export function GrammarEmptyState({ title, message, onBack }: GrammarEmptyStateProps) {
+  const { t } = useI18n();
   return (
     <div className="max-w-xl mx-auto mt-8 bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-8 text-center animate-pop-in">
       <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
@@ -144,7 +150,7 @@ export function GrammarEmptyState({ title, message, onBack }: GrammarEmptyStateP
         className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold border-2 border-amber-600 border-b-4 border-b-amber-700 cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4" />
-        Zurück zur Übersicht
+        {t('common.backOverview')}
       </button>
     </div>
   );
@@ -179,6 +185,7 @@ export function GrammarSummaryCard({
   onReplay,
   onBack,
 }: GrammarSummaryCardProps) {
+  const { t } = useI18n();
   const isGreat = scorePct >= 80;
 
   return (
@@ -211,21 +218,18 @@ export function GrammarSummaryCard({
           </div>
           <h2 className="font-display text-3xl font-bold mb-1">{title}</h2>
           <p className="text-white/90 font-semibold text-sm sm:text-base">
-            {subtitle ??
-              (isGreat
-                ? 'Fantastisch! Dein WortMon jubelt über deine Leistung!'
-                : 'Super geübt! Noch eine Runde für die Gold-Meisterschaft!')}
+            {subtitle ?? (isGreat ? t('common.summaryGreat') : t('common.summaryOk'))}
           </p>
         </div>
 
         <div className="p-6 sm:p-8">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             <div className="rounded-2xl bg-amber-50 border-2 border-amber-200 p-3 text-center">
-              <div className="text-xs font-bold uppercase text-amber-700">Ergebnis</div>
+              <div className="text-xs font-bold uppercase text-amber-700">{t('common.score')}</div>
               <div className="font-display text-2xl font-bold text-amber-600">{scorePct}%</div>
             </div>
             <div className="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-3 text-center">
-              <div className="text-xs font-bold uppercase text-emerald-700">Punkte</div>
+              <div className="text-xs font-bold uppercase text-emerald-700">{t('common.points')}</div>
               <div className="font-display text-2xl font-bold text-emerald-600">
                 {earnedPoints} / {totalPoints}
               </div>
@@ -236,7 +240,7 @@ export function GrammarSummaryCard({
             </div>
             <div className="rounded-2xl bg-violet-50 border-2 border-violet-200 p-3 text-center">
               <div className="text-xs font-bold uppercase text-violet-700">
-                {bestCombo !== undefined ? 'Max Combo' : 'Zeit'}
+                {bestCombo !== undefined ? t('common.maxCombo') : t('common.time')}
               </div>
               <div className="font-display text-2xl font-bold text-violet-600">
                 {bestCombo !== undefined ? `${bestCombo}×` : formatDuration(durationSec)}
@@ -270,7 +274,7 @@ export function GrammarSummaryCard({
               className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold border-2 border-amber-600 border-b-4 border-b-amber-700 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              Nochmal spielen
+              {t('common.playAgain')}
             </button>
             <button
               type="button"
@@ -281,7 +285,7 @@ export function GrammarSummaryCard({
               className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold border-2 border-slate-200 border-b-4 border-b-slate-300 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              Zurück zur Arcade
+              {t('common.backArcade')}
             </button>
           </div>
         </div>

@@ -8,6 +8,7 @@ import {
   UserX,
   XCircle,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
 import { normalizeText, shuffleArray } from '../../utils/grading';
@@ -142,6 +143,7 @@ export function WortImpostorGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const [seed, setSeed] = useState(0);
   const impostorRounds = useMemo(() => buildImpostorRounds(pack), [pack, seed]);
   const connectionGroups = useMemo(() => buildConnectionsGroups(pack), [pack, seed]);
@@ -446,8 +448,8 @@ export function WortImpostorGame({
         title={subMode === 'connections' ? '4×4 Connections' : 'Wort-Impostor'}
         subtitle={
           subMode === 'connections'
-            ? 'Finde 4 Gruppen mit je 4 zusammengehörenden Wörtern!'
-            : 'Welches Wort gehört NICHT dazu? Wirf den Impostor raus!'
+            ? t('game.wort-impostor.howGroups')
+            : t('game.wort-impostor.how')
         }
         combo={combo}
         onBack={onBack}

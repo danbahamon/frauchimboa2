@@ -3,6 +3,7 @@ import { Heart, Pause, Play, Volume2, Zap } from 'lucide-react';
 import type { MinigameProps } from '../../types/minigame';
 import { flattenQuestions } from '../../utils/packLoader';
 import { shuffleArray } from '../../utils/grading';
+import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
@@ -88,6 +89,7 @@ export function ArtikelFallGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const [seed, setSeed] = useState(0);
   const deck = useMemo(() => buildNounPool(pack), [pack, seed]);
 
@@ -335,7 +337,7 @@ export function ArtikelFallGame({
     <div className="max-w-2xl mx-auto">
       <GameHeader
         title="Artikel-Fall"
-        subtitle="Steuere das Nomen in die richtige der / die / das Spur!"
+        subtitle={t('game.artikel-fall.how')}
         combo={combo}
         onBack={onBack}
         rightSlot={
@@ -512,7 +514,7 @@ export function ArtikelFallGame({
               >
                 <span className="text-xl sm:text-2xl leading-none">{laneInfo.article}</span>
                 <span className="text-[11px] font-sans font-bold opacity-85 mt-1">
-                  {laneInfo.label} ({laneInfo.keyHint})
+                  {t(laneInfo.article === 'der' ? 'common.laneM' : laneInfo.article === 'die' ? 'common.laneF' : 'common.laneN')} ({laneInfo.keyHint})
                 </span>
               </button>
             );
@@ -521,10 +523,10 @@ export function ArtikelFallGame({
       </div>
 
       <p className="text-center text-xs font-semibold text-slate-500 mt-3">
-        Tipp: Tippe direkt auf eine Spur oder nutze <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">←</kbd>{' '}
+        {t('tip.artikel')} <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">←</kbd>{' '}
         <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">↓</kbd>{' '}
         <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">→</kbd> +{' '}
-        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">Leertaste</kbd> (oder <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">1/2/3</kbd>).
+        <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 font-bold">{t('common.space')}</kbd> {t('tip.artikelKeys')}
       </p>
     </div>
   );

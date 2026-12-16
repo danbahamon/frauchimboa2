@@ -3,6 +3,7 @@ import { ArrowRight, Delete, HelpCircle, Lightbulb, Sparkles } from 'lucide-reac
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeVocabItem } from '../../types/practicePack';
 import { shuffleArray } from '../../utils/grading';
+import { useI18n } from '../../i18n';
 import { playCorrect, playFanfare, playTap, playWrong } from '../../utils/sfx';
 import { speakGerman } from '../../utils/tts';
 import {
@@ -106,6 +107,7 @@ export function WortleGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const [seed, setSeed] = useState(0);
   const deck = useMemo(() => buildWortleDeck(pack), [pack, seed]);
 
@@ -334,7 +336,7 @@ export function WortleGame({
     <div className="max-w-xl mx-auto">
       <GameHeader
         title="Wortle"
-        subtitle="Errate das deutsche Wort mithilfe des spanischen Hinweises!"
+        subtitle={t('game.wortle.how')}
         combo={combo}
         onBack={onBack}
         rightSlot={

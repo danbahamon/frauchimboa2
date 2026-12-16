@@ -1,15 +1,21 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   BookOpen,
   Clock,
-  FileJson,
   GraduationCap,
+  Layers,
   Play,
   Sparkles,
-  Upload,
+  Zap,
 } from 'lucide-react';
+import {
+  ALL_FREE_A2_VOCAB,
+  FREE_VOCAB_CATEGORY_COUNTS,
+  FREE_VOCAB_PACK_ID,
+} from '../data/freeVocabPack';
+import { VOCAB_CATEGORIES, type VocabCategoryId } from '../data/germanVocab';
+import { useI18n } from '../i18n';
 import type { PracticePack } from '../types/practicePack';
-import { loadPackFile } from '../utils/packLoader';
 import { playTap } from '../utils/sfx';
 import { computeReadinessScore, loadPackProgress } from '../utils/storage';
 
@@ -17,8 +23,8 @@ interface PackLibraryViewProps {
   packs: PracticePack[];
   loading: boolean;
   loadErrors: string[];
-  onSelectPack: (pack: PracticePack) => void;
-  onAddPacks: (newPacks: PracticePack[]) => void;
+  onSelectPack: (pack: PracticePack, destination: 'spiele' | 'pruefung') => void;
+  onSelectFreeVocab: (category: VocabCategoryId) => void;
 }
 
 export function PackLibraryView({
@@ -26,28 +32,16 @@ export function PackLibraryView({
   loading,
   loadErrors,
   onSelectPack,
-  onAddPacks,
+  onSelectFreeVocab,
 }: PackLibraryViewProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const { lang, t } = useI18n();
+  const [selectedCategory, setSelectedCategory] = useState<VocabCategoryId>('all');
 
-  const handleFiles = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    setUploadError(null);
-    const collected: PracticePack[] = [];
-    for (const file of Array.from(files)) {
-      try {
-        const parsed = await loadPackFile(file);
-        collected.push(...parsed);
-      } catch (err) {
-        setUploadError(err instanceof Error ? err.message : 'Datei konnte nicht gelesen werden.');
-      }
-    }
-    if (collected.length > 0) {
-      onAddPacks(collected);
-    }
-  };
+  const freeVocabProgress = loadPackProgress(FREE_VOCAB_PACK_ID);
+  const selectedWordCount =
+    selectedCategory === 'all'
+      ? ALL_FREE_A2_VOCAB.length
+      : (FREE_VOCAB_CATEGORY_COUNTS[selectedCategory] ?? 0);
 
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-pop-in">
@@ -55,23 +49,18 @@ export function PackLibraryView({
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-500 via-indigo-500 to-amber-500 p-7 sm:p-10 text-white shadow-xl">
         <div className="relative z-10 max-w-2xl space-y-3">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-xs font-extrabold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5" /> WortMon Practice Arcade
+            <Sparkles className="w-3.5 h-3.5" /> {t('lib.kicker')}
           </span>
           <h1 className="font-display text-3xl sm:text-5xl font-bold leading-tight">
-            Trainiere schlau. Sammle WortMons. Bestehe deine Prüfung!
+            {t('lib.heroTitle')}
           </h1>
-          <p className="text-white/90 font-semibold text-base sm:text-lg">
-            Wähle ein Übungspaket aus oder ziehe eine exportierte{' '}
-            <code className="px-1.5 py-0.5 rounded bg-black/20 text-sm">.practice-pack.json</code>{' '}
-            Datei hierher.
-          </p>
+          <p className="text-white/90 font-semibold text-base sm:text-lg">{t('lib.heroBody')}</p>
         </div>
       </div>
 
       {/* Errors if any */}
-      {(loadErrors.length > 0 || uploadError) && (
+      {loadErrors.length > 0 && (
         <div className="p-4 rounded-2xl bg-rose-50 border-2 border-rose-200 text-rose-800 text-sm font-bold space-y-1">
-          {uploadError && <p>{uploadError}</p>}
           {loadErrors.map((e, i) => (
             <p key={i}>{e}</p>
           ))}
@@ -82,7 +71,7 @@ export function PackLibraryView({
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-2xl font-bold text-slate-800">
-            Verfügbare Übungspakete ({packs.length})
+            {t('lib.packsTitle', { n: packs.length })}
           </h2>
         </div>
 
@@ -97,7 +86,7 @@ export function PackLibraryView({
           </div>
         ) : packs.length === 0 ? (
           <div className="p-8 rounded-3xl bg-white border-2 border-slate-200 text-center text-slate-500 font-bold">
-            Noch keine Pakete gefunden. Lade unten eine JSON-Datei hoch!
+            {t('lib.empty')}
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 gap-5">
@@ -107,14 +96,9 @@ export function PackLibraryView({
               const isDeutsch = pack.subject === 'deutsch';
 
               return (
-                <button
+                <article
                   key={pack.id}
-                  type="button"
-                  onClick={() => {
-                    playTap();
-                    onSelectPack(pack);
-                  }}
-                  className="arcade-btn group text-left bg-white rounded-3xl border-2 border-slate-200 border-b-4 hover:border-sky-300 p-6 shadow-sm hover:shadow-md flex flex-col justify-between gap-4 cursor-pointer"
+                  className="group text-left bg-white rounded-3xl border-2 border-slate-200 border-b-4 hover:border-sky-300 p-6 shadow-sm hover:shadow-md flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
@@ -126,7 +110,8 @@ export function PackLibraryView({
                         }`}
                       >
                         <GraduationCap className="w-3.5 h-3.5" />
-                        {isDeutsch ? 'Deutsch' : 'Mathematik'} · Klasse {pack.grade}
+                        {isDeutsch ? t('lib.subjectDeutsch') : t('lib.subjectMath')} ·{' '}
+                        {t('lib.grade', { n: pack.grade })}
                       </span>
                       <span className="text-xs font-bold text-slate-400">{pack.date}</span>
                     </div>
@@ -145,18 +130,18 @@ export function PackLibraryView({
                     <div className="flex flex-wrap gap-2 text-xs font-bold text-slate-600">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100">
                         <BookOpen className="w-3.5 h-3.5 text-sky-500" />
-                        {pack.questionCount} Aufgaben
+                        {t('lib.tasks', { n: pack.questionCount })}
                       </span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100">
-                        {pack.totalPoints} Punkte
+                        {t('lib.points', { n: pack.totalPoints })}
                       </span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100">
                         <Clock className="w-3.5 h-3.5 text-amber-500" />
-                        ~{pack.estimatedMinutes} Min.
+                        {t('lib.minutes', { n: pack.estimatedMinutes })}
                       </span>
                       {pack.vocabulary.length > 0 && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700">
-                          {pack.vocabulary.length} Vokabeln
+                          {t('lib.vocab', { n: pack.vocabulary.length })}
                         </span>
                       )}
                     </div>
@@ -164,7 +149,7 @@ export function PackLibraryView({
 
                   <div className="space-y-2 pt-2 border-t border-slate-100">
                     <div className="flex items-center justify-between text-xs font-extrabold">
-                      <span className="text-slate-500">Prüfungs-Bereitschaft</span>
+                      <span className="text-slate-500">{t('lib.readiness')}</span>
                       <span className="text-emerald-600">{readiness}%</span>
                     </div>
                     <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -175,67 +160,151 @@ export function PackLibraryView({
                     </div>
                     <div className="flex items-center justify-between pt-1">
                       <span className="text-xs font-bold text-slate-400">{pack.school}</span>
-                      <span className="inline-flex items-center gap-1 text-sm font-extrabold text-sky-600 group-hover:translate-x-0.5 transition">
-                        Starten <Play className="w-4 h-4 fill-current" />
-                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playTap();
+                          onSelectPack(pack, 'spiele');
+                        }}
+                        className="arcade-btn inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold text-sm border-2 border-sky-600 border-b-4 cursor-pointer"
+                      >
+                        <Play className="w-4 h-4 fill-current" /> {t('lib.startPlay')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playTap();
+                          onSelectPack(pack, 'pruefung');
+                        }}
+                        className="arcade-btn inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white hover:bg-rose-50 text-rose-700 font-extrabold text-sm border-2 border-rose-200 border-b-4 cursor-pointer"
+                      >
+                        {t('lib.startExam')}
+                      </button>
                     </div>
                   </div>
-                </button>
+                </article>
               );
             })}
           </div>
         )}
       </section>
 
-      {/* Drag & Drop JSON Loader */}
-      <section
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          void handleFiles(e.dataTransfer.files);
-        }}
-        className={`rounded-3xl border-2 border-dashed p-7 text-center transition ${
-          dragging
-            ? 'bg-sky-50 border-sky-400 scale-[1.01]'
-            : 'bg-white/80 border-slate-300 hover:border-amber-400'
-        }`}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,application/json"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            void handleFiles(e.target.files);
-            e.target.value = '';
-          }}
-        />
-        <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mb-3">
-          <FileJson className="w-6 h-6" />
+      {/* Free A2 Vocabulary Arcade Card */}
+      <section className="rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-sky-50 border-2 border-emerald-200 border-b-4 p-6 sm:p-7 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+                <Layers className="w-3.5 h-3.5" />
+                {t('lib.freeVocabKicker', { cats: VOCAB_CATEGORIES.length })}
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">
+                {t('lib.vocab', { n: ALL_FREE_A2_VOCAB.length })}
+              </span>
+              {(freeVocabProgress.wortmon.xp > 0 ||
+                freeVocabProgress.wortmon.unlockedCreatures.length > 0) && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
+                  <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                  {t('lib.freeVocabProgress', {
+                    xp: freeVocabProgress.wortmon.xp,
+                    hatched: freeVocabProgress.wortmon.unlockedCreatures.length,
+                  })}
+                </span>
+              )}
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-800">
+              {t('lib.freeVocabTitle')}
+            </h2>
+            <p className="text-sm font-semibold text-slate-600">{t('lib.freeVocabBody')}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTap();
+              onSelectFreeVocab(selectedCategory);
+            }}
+            className="arcade-btn inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-sm border-2 border-emerald-600 border-b-4 cursor-pointer shrink-0"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            {t('lib.freeVocabStart', { n: selectedWordCount })}
+          </button>
         </div>
-        <h3 className="font-display text-lg font-bold text-slate-800">
-          Eigenes Übungspaket testen (JSON-Datei laden)
-        </h3>
-        <p className="text-sm font-semibold text-slate-500 mt-1 mb-4">
-          Ziehe eine <code>.practice-pack.json</code> oder <code>.bundle.json</code> Datei hierher
-          oder wähle sie aus.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            playTap();
-            fileInputRef.current?.click();
-          }}
-          className="arcade-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-sm border-2 border-amber-500 border-b-4 cursor-pointer"
-        >
-          <Upload className="w-4 h-4" /> JSON-Datei laden
-        </button>
+
+        {/* 17-Category Picker */}
+        <div className="space-y-2.5 pt-2 border-t border-emerald-100">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            {t('lib.freeVocabPickLabel')}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                playTap();
+                setSelectedCategory('all');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                selectedCategory === 'all'
+                  ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
+              }`}
+            >
+              <span>{t('lib.freeVocabAll')}</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-md text-[10px] ${
+                  selectedCategory === 'all'
+                    ? 'bg-white/25 text-white'
+                    : 'bg-slate-100 text-slate-500'
+                }`}
+              >
+                {ALL_FREE_A2_VOCAB.length}
+              </span>
+            </button>
+
+            {VOCAB_CATEGORIES.map((cat) => {
+              const active = selectedCategory === cat.id;
+              const count = FREE_VOCAB_CATEGORY_COUNTS[cat.id] ?? 0;
+              const primaryLabel = lang === 'de' ? cat.labelDe : cat.labelEs;
+              const secondaryLabel = lang === 'de' ? cat.labelEs : cat.labelDe;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  title={`${cat.labelDe} · ${cat.labelEs}`}
+                  onClick={() => {
+                    playTap();
+                    setSelectedCategory(cat.id);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition cursor-pointer ${
+                    active
+                      ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs'
+                      : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
+                  }`}
+                >
+                  <span>{primaryLabel}</span>
+                  <span
+                    className={`hidden sm:inline font-semibold ${
+                      active ? 'text-white/80' : 'text-slate-400'
+                    }`}
+                  >
+                    · {secondaryLabel}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] ${
+                      active
+                        ? 'bg-white/25 text-white'
+                        : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
     </div>
   );

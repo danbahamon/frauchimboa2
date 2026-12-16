@@ -87,21 +87,6 @@ export async function loadManifestPacks(): Promise<{
   return { packs, errors };
 }
 
-export async function loadPackFile(file: File): Promise<PracticePack[]> {
-  const text = await file.text();
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error(`"${file.name}" ist keine gültige JSON-Datei.`);
-  }
-  const packs = parsePackJson(parsed);
-  if (packs.length === 0) {
-    throw new Error(`"${file.name}" enthält keine gültigen Übungspakete.`);
-  }
-  return packs;
-}
-
 export function flattenQuestions(pack: PracticePack): FlattenedQuestion[] {
   const list: FlattenedQuestion[] = [];
   let globalIndex = 0;

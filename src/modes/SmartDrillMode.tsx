@@ -11,6 +11,7 @@ import {
   Target,
   Trophy,
 } from 'lucide-react';
+import { useI18n } from '../i18n';
 import type { MinigameProps } from '../types/minigame';
 import { ConfettiBurst } from '../components/ConfettiBurst';
 import {
@@ -41,6 +42,7 @@ export function SmartDrillMode({
   onCompleteSession,
   onBack,
 }: SmartDrillModeProps) {
+  const { t } = useI18n();
   const [roundSeed, setRoundSeed] = useState(0);
 
   const deck = useMemo(() => {
@@ -166,17 +168,17 @@ export function SmartDrillMode({
       <div className="max-w-2xl mx-auto bg-white rounded-3xl border-2 border-slate-200 p-8 text-center space-y-4">
         <Brain className="w-12 h-12 text-amber-500 mx-auto" />
         <h2 className="font-display text-2xl font-bold text-slate-800">
-          Keine Übungsaufgaben gefunden
+          {t('drill.emptyTitle')}
         </h2>
         <p className="text-sm font-semibold text-slate-500">
-          Dieses Paket enthält keine interaktiven Aufgaben für den Schwächen-Trainer.
+          {t('drill.emptyBody')}
         </p>
         <button
           type="button"
           onClick={onBack}
           className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-slate-800 text-white font-extrabold border-2 border-slate-900 border-b-4 cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" /> Zurück
+          <ArrowLeft className="w-4 h-4" /> {t('common.back')}
         </button>
       </div>
     );
@@ -224,18 +226,12 @@ export function SmartDrillMode({
 
           <div>
             <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wide mb-2">
-              Schwächen-Trainer abgeschlossen
+              {t('drill.done')}
             </span>
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-slate-800">
-              {scorePct >= 80
-                ? 'Stark aufgeholt!'
-                : scorePct >= 60
-                  ? 'Guter Booster!'
-                  : 'Jede Runde macht dich sicherer!'}
+              {scorePct >= 80 ? t('drill.great') : scorePct >= 60 ? t('drill.ok') : t('drill.keep')}
             </h2>
-            <p className="text-sm font-semibold text-slate-500 mt-1">
-              Deine Schwachstellen wurden gezielt trainiert und dein Lernstand aktualisiert.
-            </p>
+            <p className="text-sm font-semibold text-slate-500 mt-1">{t('drill.updated')}</p>
           </div>
 
           <div className="grid grid-cols-3 gap-3 pt-1">
@@ -417,7 +413,7 @@ export function SmartDrillMode({
           }}
           className="arcade-btn inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl bg-white text-slate-700 font-extrabold border-2 border-slate-200 border-b-4 disabled:opacity-40 cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" /> Zurück
+          <ArrowLeft className="w-4 h-4" /> {t('common.back')}
         </button>
 
         {!currentEval ? (
@@ -427,7 +423,7 @@ export function SmartDrillMode({
             disabled={!isQuestionAnswered(currentItem.question, currentAnswer)}
             className="arcade-btn inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold border-2 border-emerald-600 border-b-4 disabled:opacity-40 cursor-pointer"
           >
-            <CheckCircle2 className="w-5 h-5" /> Prüfen
+            <CheckCircle2 className="w-5 h-5" /> {t('common.check')}
           </button>
         ) : (
           <button
@@ -435,7 +431,7 @@ export function SmartDrillMode({
             onClick={handleNext}
             className="arcade-btn inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold border-2 border-sky-600 border-b-4 cursor-pointer"
           >
-            {currentIndex + 1 < totalItems ? 'Nächste Aufgabe' : 'Auswertung ansehen'}
+            {currentIndex + 1 < totalItems ? t('common.nextTask') : t('common.seeEval')}
             <ArrowRight className="w-5 h-5" />
           </button>
         )}

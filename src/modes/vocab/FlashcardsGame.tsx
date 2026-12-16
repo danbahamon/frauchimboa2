@@ -8,6 +8,7 @@ import {
   VolumeX,
   XCircle,
 } from 'lucide-react';
+import { useI18n } from '../../i18n';
 import type { MinigameProps } from '../../types/minigame';
 import type { PracticeVocabItem } from '../../types/practicePack';
 import { shuffleArray } from '../../utils/grading';
@@ -39,6 +40,7 @@ export function FlashcardsGame({
   onCompleteSession,
   onBack,
 }: MinigameProps) {
+  const { t } = useI18n();
   const [scope, setScope] = useState<ScopeFilter>(() =>
     pack.vocabulary.some((v) => v.inTest) ? 'inTest' : 'all'
   );
@@ -263,7 +265,7 @@ export function FlashcardsGame({
     <div className="max-w-2xl mx-auto">
       <GameHeader
         title="Karteikarten + Audio"
-        subtitle="3D-Leitner-Karten mit deutscher Aussprache"
+        subtitle={t('game.flashcards.how')}
         combo={combo}
         onBack={onBack}
         rightSlot={
@@ -402,11 +404,11 @@ export function FlashcardsGame({
                     </span>
                     {currentCard.inTest && (
                       <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-extrabold">
-                        Im Test
+                        {t('tip.inTest')}
                       </span>
                     )}
                   </div>
-                  <SpeakButton text={currentCard.deFull} size="md" label="Anhören" />
+                  <SpeakButton text={currentCard.deFull} size="md" label={t('common.listenShort')} />
                 </div>
 
                 <div className="text-center my-auto py-6">
@@ -424,7 +426,7 @@ export function FlashcardsGame({
 
                 <div className="text-center text-xs font-bold text-slate-400 flex items-center justify-center gap-1.5">
                   <RotateCw className="w-3.5 h-3.5" />
-                  Tippen oder Leertaste drücken zum Umdrehen
+                  {t('tip.flashFlip')}
                 </div>
               </div>
 
