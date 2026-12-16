@@ -494,6 +494,17 @@ export function PackLibraryView({
         onOpenReportPreview={onOpenReportPreview}
         onQuickPrintReport={onQuickPrintReport}
       />
+
+      <p className="flex items-center justify-center gap-2 pt-1 pb-2 text-xs font-semibold text-slate-400 select-none print:hidden">
+        <img
+          src="/art/frau-chimbo.png"
+          alt=""
+          className="h-9 w-auto object-contain"
+        />
+        <span>
+          Powered by <span className="font-extrabold text-slate-500">Frau Chimbo</span>
+        </span>
+      </p>
     </div>
   );
 }
