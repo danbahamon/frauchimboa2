@@ -1215,6 +1215,35 @@ export default function App() {
                     </button>
                   </div>
                 )}
+
+                {/* Encouraging Take Test CTA at the bottom of Games tab */}
+                {!isFreeVocab && (
+                  <div className="bg-gradient-to-r from-rose-50 via-white to-amber-50 rounded-3xl border-2 border-rose-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white flex items-center justify-center shrink-0 shadow-md">
+                        <Swords className="w-7 h-7" />
+                      </div>
+                      <div>
+                        <h3 className="font-display text-lg sm:text-xl font-bold text-slate-800">
+                          {tr('dash.takeTestTitle')}
+                        </h3>
+                        <p className="text-xs sm:text-sm font-semibold text-slate-600">
+                          {tr('dash.takeTestBody')}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTap();
+                        setActiveTab('pruefung');
+                      }}
+                      className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-display font-bold text-sm sm:text-base border-2 border-rose-600 border-b-4 shadow-sm cursor-pointer"
+                    >
+                      <Swords className="w-4 h-4" /> {tr('dash.takeTestCta')}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

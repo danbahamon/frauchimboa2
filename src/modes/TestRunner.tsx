@@ -599,25 +599,22 @@ export function TestRunner({
               <ArrowRight className="w-5 h-5" />
             </button>
           )
+        ) : currentIndex + 1 < totalQuestions ? (
+          <button
+            type="button"
+            onClick={handleNextQuestion}
+            className="arcade-btn inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold border-2 border-sky-600 border-b-4 cursor-pointer"
+          >
+            {t('common.next')} <ArrowRight className="w-4 h-4" />
+          </button>
         ) : (
-          <div className="flex items-center gap-2.5">
-            {currentIndex + 1 < totalQuestions && (
-              <button
-                type="button"
-                onClick={handleNextQuestion}
-                className="arcade-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-extrabold border-2 border-sky-600 border-b-4 cursor-pointer"
-              >
-                {t('common.next')} <ArrowRight className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleSubmitExam}
-              className="arcade-btn inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold border-2 border-rose-600 border-b-4 cursor-pointer"
-            >
-              <Swords className="w-4 h-4" /> {t('common.submitExam')}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSubmitExam}
+            className="arcade-btn inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold border-2 border-rose-600 border-b-4 cursor-pointer"
+          >
+            <Swords className="w-4 h-4" /> {t('common.submitExam')}
+          </button>
         )}
       </div>
     </div>

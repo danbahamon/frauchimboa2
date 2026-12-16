@@ -88,6 +88,10 @@ const de = {
   'dash.drillBannerBody':
     'Nicht sicher, welches Spiel als Nächstes? Trainiere deine 10 wichtigsten Schwachstellen.',
   'dash.drillStart': 'Smart Drill starten',
+  'dash.takeTestTitle': 'Bereit für den Prüfungs-Check?',
+  'dash.takeTestBody':
+    'Teste jederzeit dein Wissen im Trainings- oder Prüfungsmodus und schnapp dir den Prüfungs-Orden!',
+  'dash.takeTestCta': 'Prüfung starten',
   'dash.dexLink': 'Wort-Dex und Eier',
   'dash.analyticsLink': 'Lernstand',
   'dash.print': 'Lernbericht drucken / PDF',
@@ -494,6 +498,10 @@ const es: Record<MsgKey, string> = {
   'dash.drillBannerTitle': 'Entrenador de fallos',
   'dash.drillBannerBody': '¿No sabes qué juego sigue? Practica tus 10 puntos más débiles.',
   'dash.drillStart': 'Empezar ronda corta',
+  'dash.takeTestTitle': '¿Listo para ponerte a prueba?',
+  'dash.takeTestBody':
+    'Haz el examen cuando te sientas listo para medir tu progreso y ganar la medalla de campeón.',
+  'dash.takeTestCta': 'Hacer el examen',
   'dash.dexLink': 'Dex y huevos',
   'dash.analyticsLink': 'Progreso',
   'dash.print': 'Imprimir informe / PDF',
