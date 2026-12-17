@@ -94,7 +94,6 @@ const GAME_ART_MAP: Record<VocabMinigameId | GrammarMinigameId, string> = {
   'paar-blitz': '/art/games/game-paar-blitz.png',
   'luecken-kanone': '/art/games/game-luecken-kanone.png',
   'wort-impostor': '/art/games/game-wort-impostor.png',
-  flashcards: '/art/games/game-flashcards.png',
   zuendschnur: '/art/games/game-zuendschnur.png',
   'grammatik-turm': '/art/games/game-grammatik-turm.png',
   'perfekt-zug': '/art/games/game-grammatik-turm.png',

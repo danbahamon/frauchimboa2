@@ -3,7 +3,6 @@ import type { MinigameProps } from '../../types/minigame';
 import type { PracticeModeId, PracticePack } from '../../types/practicePack';
 import { flattenQuestions } from '../../utils/packLoader';
 import { ArtikelFallGame } from './ArtikelFallGame';
-import { FlashcardsGame } from './FlashcardsGame';
 import { ZuendschnurGame } from './ZuendschnurGame';
 import { LueckenKanoneGame } from './LueckenKanoneGame';
 import { PaarBlitzGame } from './PaarBlitzGame';
@@ -20,7 +19,6 @@ export {
   PaarBlitzGame,
   LueckenKanoneGame,
   WortImpostorGame,
-  FlashcardsGame,
   ZuendschnurGame,
 };
 
@@ -32,7 +30,6 @@ export type VocabMinigameId =
   | 'paar-blitz'
   | 'luecken-kanone'
   | 'wort-impostor'
-  | 'flashcards'
   | 'zuendschnur';
 
 export interface VocabMinigameEntry {
@@ -189,18 +186,6 @@ export const VOCAB_MINIGAMES: VocabMinigameEntry[] = [
     badgeText: 'Schreiben',
     component: ZuendschnurGame,
     isAvailable: (pack) => pack.vocabulary.some((v) => v.de.trim().length > 0 && v.es.trim().length > 0),
-  },
-  {
-    id: 'flashcards',
-    modeId: 'flashcards',
-    title: 'Karteikarten + Audio',
-    subtitle: '3D-Leitner-Boxen',
-    description:
-      'Lerne Vokabeln mit 3D-Flip, deutscher Aussprache, Leitner-Boxen & Im-Test-Filter.',
-    accent: 'bg-emerald-50 border-emerald-200 text-emerald-900',
-    badgeText: 'Leitner 1–4',
-    component: FlashcardsGame,
-    isAvailable: (pack) => pack.vocabulary.length > 0,
   },
 ];
 
